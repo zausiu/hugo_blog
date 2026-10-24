@@ -1,0 +1,25 @@
+<!-- Google AdSense auto ads -->
+<meta name="google-adsense-account" content="ca-pub-3203802924936114">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3203802924936114"
+        crossorigin="anonymous"></script>
+
+{{- if .IsHome }}
+<!-- Redirect legacy WordPress links like /?p=1769 to the matching post -->
+<script>
+(function () {
+  var m = window.location.search.match(/[?&]p=(\d+)/);
+  if (!m) return;
+  var map = {
+    {{- range $p := site.RegularPages }}
+    {{- with $p.Params.wpid }}
+    {{ . }}: "{{ $p.RelPermalink }}",
+    {{- end }}
+    {{- end }}
+  };
+  var target = map[parseInt(m[1], 10)];
+  if (target) {
+    window.location.replace(target);
+  }
+})();
+</script>
+{{- end }}

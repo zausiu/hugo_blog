@@ -1,0 +1,46 @@
+baseURL = "https://ykyi.net/"
+locale = "zh-cn"
+title = "kamuszhou's blog"
+theme = "PaperMod"
+
+enableRobotsTXT = true
+enableEmoji = true
+
+[markup.goldmark.renderer]
+unsafe = true
+
+
+[params]
+defaultTheme = "auto"
+ShowReadingTime = true
+ShowPostNavLinks = true
+ShowBreadCrumbs = true
+ShowCodeCopyButtons = true
+ShowToc = true
+TocOpen = false
+ShowShareButtons = false
+mainSections = ["posts"]
+
+
+[menu]
+[[menu.main]]
+name = "Home"
+url = "/"
+weight = 1
+[[menu.main]]
+name = "Posts"
+url = "/posts/"
+weight = 2
+[[menu.main]]
+name = "Archive"
+url = "/archives/"
+weight = 3
+[[menu.main]]
+name = "About"
+url = "/about/"
+weight = 4
+[[menu.main]]
+name = "Privacy"
+url = "/privacy-policy/"
+weight = 5
+
