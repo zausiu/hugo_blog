@@ -1,0 +1,10 @@
+{{- define "main" }}
+<div class="not-found">404</div>
+<p style="text-align: center;">页面不存在 / Page not found</p>
+<p style="text-align: center;"><small>2 秒后自动返回首页… / Returning to the home page in 2 seconds…</small></p>
+<script>
+    setTimeout(function () {
+        window.location.replace({{ "/" | absURL }});
+    }, 2000);
+</script>
+{{- end }}{{/* end main */ -}}
