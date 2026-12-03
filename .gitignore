@@ -3,5 +3,16 @@
 /resources/
 /.hugo_build.lock
 
-# OS files
+# Hugo build backups (kept only on the server for rollback)
+public.bak*/
+
+# OS / editor files
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Logs
+*.log
