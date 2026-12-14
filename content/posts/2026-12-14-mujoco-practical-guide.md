@@ -381,15 +381,15 @@ This chapter and the next are the conceptual heart of the book. They explain, at
 
 #### 10.1 · Why hard contact is hard
 
-Write the dynamics of a rigid chain with generalised coordinates q, velocity v, and acceleration a. The equation of motion is M(q) a + c(q, v) = ST τ + JT f, where M is the mass matrix, c collects Coriolis, centrifugal, and gravitational terms, τ is actuation, and f is the vector of contact forces. The Jacobian J maps contact-space forces back to joint space through the transpose, a statement of D’Alembert’s principle.
+Write the dynamics of a rigid chain with generalised coordinates q, velocity v, and acceleration a. The equation of motion is M(q) a + c(q, v) = S<sup>T</sup> τ + J<sup>T</sup> f, where M is the mass matrix, c collects Coriolis, centrifugal, and gravitational terms, τ is actuation, and f is the vector of contact forces. The Jacobian J maps contact-space forces back to joint space through the transpose, a statement of D’Alembert’s principle.
 
 The difficulty is that f is not an input; it is a reaction. For hard contacts you additionally require that bodies do not interpenetrate and that forces are compressive only. That yields a complementarity condition: the normal acceleration and the normal force cannot both be positive. The resulting linear complementarity problem (LCP) has no general solution, and its feasible set is not even convex. Add Coulomb friction and you inherit classic pathologies, including the Painlevé paradox, where a simple friction model predicts an impossible acceleration.
 
 #### 10.2 · Gauss’s principle of least constraint
 
-Gauss offers a different lens. Among all accelerations, nature realises the one that is closest to the unconstrained (free) acceleration, measured in the inertia-weighted norm. Formally, minimise ½ (a − afree)T M (a − afree) subject to the constraints. The constraint forces appear as Lagrange multipliers, and the whole thing becomes an optimisation problem.
+Gauss offers a different lens. Among all accelerations, nature realises the one that is closest to the unconstrained (free) acceleration, measured in the inertia-weighted norm. Formally, minimise ½ (a − a<sub>free</sub>)<sup>T</sup> M (a − a<sub>free</sub>) subject to the constraints. The constraint forces appear as Lagrange multipliers, and the whole thing becomes an optimisation problem.
 
-That reframing is powerful because optimisation problems have extensions. Replace the simple half-space constraints with a cone, and friction becomes a second-order cone constraint ‖ft‖ ≤ μ fn. The problem stays convex, and its dual variables are exactly the contact forces. MuJoCo is, in essence, a highly tuned solver of such a problem.
+That reframing is powerful because optimisation problems have extensions. Replace the simple half-space constraints with a cone, and friction becomes a second-order cone constraint ‖f<sub>t</sub>‖ ≤ μ f<sub>n</sub>. The problem stays convex, and its dual variables are exactly the contact forces. MuJoCo is, in essence, a highly tuned solver of such a problem.
 
 ### 11 · How MuJoCo Relaxes Contact
 
