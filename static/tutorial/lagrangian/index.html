@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lagrangian mechanics for robotics · 面向机器人的拉格朗日力学</title>
+<style>
+:root {
+  --bg: #f7f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f3f8;
+  --ink: #1b2230;
+  --ink-2: #4a5568;
+  --ink-3: #75839a;
+  --line: #e2e7f0;
+  --accent: #3547a8;
+  --accent-soft: #eaeefb;
+  --accent-2: #0f7a6b;
+  --accent-2-soft: #e5f3f0;
+  --warn: #a8611b;
+  --warn-soft: #fdf2e4;
+  --code: #b02a5b;
+  --viz-series-3: #d97354;
+  --shadow: 0 1px 2px rgba(20, 30, 60, .05), 0 8px 24px rgba(20, 30, 60, .05);
+  --radius: 12px;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", "Source Serif Pro", Georgia, "Songti SC", serif;
+}
+
+html[data-theme="dark"] {
+  --bg: #12161f;
+  --surface: #1a202c;
+  --surface-2: #222a38;
+  --ink: #e8ecf4;
+  --ink-2: #b3bdce;
+  --ink-3: #8794a9;
+  --line: #2e384a;
+  --accent: #9db0ff;
+  --accent-soft: #232c4a;
+  --accent-2: #67d2bd;
+  --accent-2-soft: #1c3733;
+  --warn: #e5b26a;
+  --warn-soft: #3a2f1f;
+  --code: #f19ac2;
+  --viz-series-3: #e8987a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .2), 0 8px 24px rgba(0, 0, 0, .18);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.72;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3, h4 { line-height: 1.35; font-weight: 650; letter-spacing: -.01em; }
+p { margin: 0 0 .85em; }
+ul, ol { margin: 0 0 .9em; padding-left: 1.35em; }
+li { margin: .28em 0; }
+code, .tex { font-family: var(--mono); font-size: .9em; color: var(--code); }
+strong { font-weight: 650; }
+
+/* ---------- progress + top bar ---------- */
+#progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: var(--accent); z-index: 60; transition: width .1s linear; }
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: 1440px; margin: 0 auto; padding: 10px 26px;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+}
+.brand { display: flex; flex-direction: column; line-height: 1.25; margin-right: auto; }
+.brand .b1 { font-weight: 700; font-size: 15px; letter-spacing: -.01em; }
+.brand .b2 { font-size: 12px; color: var(--ink-3); }
+.brand a { color: var(--ink); }
+.tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button {
+  border: 0; background: transparent; color: var(--ink-2); cursor: pointer;
+  font-family: var(--sans); font-size: 12px; padding: 6px 11px; line-height: 1.4;
+}
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; }
+html[data-theme="dark"] .seg button.on { color: #12161f; }
+.icon-btn {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  border-radius: 8px; cursor: pointer; font-size: 13px; padding: 6px 10px;
+}
+.icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ---------- layout ---------- */
+.layout { max-width: 1440px; margin: 0 auto; display: grid; grid-template-columns: 258px minmax(0, 1fr); gap: 42px; padding: 34px 26px 80px; }
+.sidebar { position: sticky; top: 78px; align-self: start; max-height: calc(100vh - 100px); overflow-y: auto; padding-right: 8px; }
+.sidebar h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-3); margin: 0 0 12px; font-weight: 650; }
+.toc { list-style: none; padding: 0; margin: 0 0 26px; }
+.toc li { margin: 0; }
+.toc a {
+  display: block; padding: 6px 10px 6px 12px; border-left: 2px solid var(--line);
+  color: var(--ink-2); font-size: 12.8px; line-height: 1.5;
+}
+.toc a:hover { color: var(--accent); text-decoration: none; background: var(--surface-2); }
+.toc a.active { border-left-color: var(--accent); color: var(--accent); font-weight: 650; background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.toc .grp { font-size: 11px; color: var(--ink-3); letter-spacing: .08em; text-transform: uppercase; padding: 16px 0 6px 12px; }
+.side-note { font-size: 12px; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 14px; }
+main { min-width: 0; }
+section { scroll-margin-top: 84px; margin-bottom: 58px; }
+
+/* ---------- hero ---------- */
+.hero { padding: 6px 0 30px; border-bottom: 1px solid var(--line); margin-bottom: 40px; }
+.kicker { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-2); font-weight: 700; margin-bottom: 14px; }
+.hero h1 { font-size: clamp(28px, 3.4vw, 42px); margin: 0 0 8px; }
+.hero .h-cn { font-size: clamp(20px, 2vw, 26px); color: var(--ink-2); font-weight: 600; margin: 0 0 18px; }
+.lede { font-size: 16px; color: var(--ink-2); max-width: 800px; }
+.tag-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.tag { font-size: 11.5px; padding: 4px 10px; border-radius: 100px; background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+
+/* ---------- section headings ---------- */
+.sec-head { margin: 0 0 22px; }
+.sec-head .num { font-family: var(--mono); font-size: 12px; color: var(--accent-2); letter-spacing: .08em; }
+.sec-head h2 { font-size: 24px; margin: 4px 0 2px; }
+.sec-head .h-cn { font-size: 17px; color: var(--ink-2); font-weight: 600; margin: 0; }
+.sec-head .rule { height: 2px; width: 44px; background: var(--accent); margin-top: 14px; border-radius: 2px; }
+
+/* ---------- bilingual rows ---------- */
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin: 0 0 18px; }
+.col { min-width: 0; }
+.col.zh { border-left: 1px dashed var(--line); padding-left: 30px; }
+.col .lang { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 8px; font-weight: 700; }
+.col.en { font-family: var(--serif); font-size: 15.2px; }
+.col.zh { font-size: 14.6px; }
+body[data-lang="en"] .row { grid-template-columns: 1fr; }
+body[data-lang="en"] .col.zh, body[data-lang="en"] .h-cn, body[data-lang="en"] .biling .zh { display: none; }
+body[data-lang="zh"] .row { grid-template-columns: 1fr; }
+body[data-lang="zh"] .col.en, body[data-lang="zh"] .h-en, body[data-lang="zh"] .hero h1, body[data-lang="zh"] .biling .en, body[data-lang="zh"] .sec-head h2 { display: none; }
+body[data-lang="zh"] .col.zh { border-left: 0; padding-left: 0; }
+body[data-lang="zh"] .hero .h-cn { font-size: clamp(26px, 3vw, 34px); color: var(--ink); font-weight: 650; }
+body[data-lang="zh"] .sec-head .h-cn { font-size: 24px; color: var(--ink); font-weight: 650; }
+.biling .en, .biling .zh { display: block; }
+.biling .zh { color: var(--ink-2); font-size: .94em; }
+
+/* ---------- equations ---------- */
+.eq {
+  background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0; padding: 14px 20px; margin: 16px 0 22px;
+  overflow-x: auto; box-shadow: var(--shadow); font-size: 15px;
+}
+.eq .eq-label { float: right; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+.eq .eq-cap { font-size: 12.5px; color: var(--ink-3); margin-top: 8px; }
+.eq.key { border-left-color: var(--accent-2); background: var(--accent-2-soft); }
+mjx-container { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+mjx-container[display="true"] { margin: .55em 0 !important; }
+
+/* ---------- figures ---------- */
+.figure { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin: 20px 0 26px; box-shadow: var(--shadow); }
+.figure svg { display: block; width: 100%; height: auto; }
+.figure .cap { font-size: 12.5px; color: var(--ink-3); margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.figure .cap .zh { display: block; color: var(--ink-2); }
+.svg-t { font: 13px var(--sans); fill: var(--ink); }
+.svg-ts { font: 12px var(--sans); fill: var(--ink-2); }
+.svg-th { font: 13px var(--sans); font-weight: 600; fill: var(--ink); }
+.svg-accent { fill: var(--accent); }
+.svg-accent2 { fill: var(--accent-2); }
+.svg-line { stroke: var(--ink-2); stroke-width: 1.5; fill: none; }
+.svg-thin { stroke: var(--ink-3); stroke-width: 1; fill: none; }
+.svg-dash { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 4 4; fill: none; }
+.svg-box { fill: var(--surface-2); stroke: var(--line); stroke-width: 1; }
+
+/* ---------- callouts ---------- */
+.callout { border-radius: var(--radius); padding: 14px 18px; margin: 18px 0 24px; border: 1px solid var(--line); background: var(--surface); font-size: 13.8px; }
+.callout .ct { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; margin-bottom: 6px; }
+.callout.robot { border-left: 3px solid var(--accent-2); background: var(--accent-2-soft); }
+.callout.robot .ct { color: var(--accent-2); }
+.callout.warn { border-left: 3px solid var(--warn); background: var(--warn-soft); }
+.callout.warn .ct { color: var(--warn); }
+.callout.note { border-left: 3px solid var(--accent); background: var(--accent-soft); }
+.callout.note .ct { color: var(--accent); }
+.callout p:last-child { margin-bottom: 0; }
+
+/* ---------- tables ---------- */
+.table-wrap { overflow-x: auto; margin: 18px 0 26px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: 13.3px; }
+th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--surface-2); font-weight: 650; font-size: 12px; letter-spacing: .02em; color: var(--ink-2); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-family: var(--mono); font-size: 12.4px; color: var(--accent); white-space: nowrap; }
+tbody tr:hover { background: var(--surface-2); }
+
+/* ---------- cards / steps ---------- */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 20px 0 28px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+.card h3 { font-size: 15px; margin: 0 0 6px; }
+.card .cn { font-size: 13.5px; color: var(--ink-2); font-weight: 600; margin: 0 0 10px; }
+.card p { font-size: 13.2px; color: var(--ink-2); margin: 0; }
+.card a.card-link { display: inline-block; margin-top: 12px; font-size: 12.5px; font-weight: 650; }
+.steps { counter-reset: step; list-style: none; padding: 0; margin: 16px 0 26px; }
+.steps li { counter-increment: step; position: relative; padding: 10px 0 10px 46px; border-bottom: 1px solid var(--line); }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 10px; width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font: 600 12px/28px var(--mono); text-align: center; }
+.steps li:last-child { border-bottom: 0; }
+.steps b { font-size: 14px; }
+.steps .cn { color: var(--ink-2); font-size: 13.4px; display: block; }
+
+details.deriv { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 18px 0 26px; padding: 0 18px; }
+details.deriv summary { cursor: pointer; padding: 12px 0; font-weight: 650; font-size: 13.8px; color: var(--accent); list-style: none; }
+details.deriv summary::-webkit-details-marker { display: none; }
+details.deriv summary::before { content: "▸ "; }
+details.deriv[open] summary::before { content: "▾ "; }
+details.deriv[open] summary { border-bottom: 1px solid var(--line); }
+details.deriv .deriv-body { padding: 14px 0 4px; font-size: 13.8px; }
+
+/* ---------- lab ---------- */
+.lab { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 22px 0 28px; box-shadow: var(--shadow); }
+.lab-title { font-size: 14px; font-weight: 650; margin: 0 0 4px; }
+.lab-sub { font-size: 12.5px; color: var(--ink-3); margin: 0 0 16px; }
+.lab-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.lab canvas { width: 100%; height: auto; background: var(--surface-2); border-radius: 10px; display: block; }
+.controls { display: grid; gap: 12px; margin: 16px 0 0; }
+.ctrl label { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-2); margin-bottom: 4px; }
+.ctrl input[type=range] { width: 100%; accent-color: var(--accent); }
+.readout { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12.6px; }
+.readout div { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+.readout span { display: block; color: var(--ink-3); font-size: 11px; }
+.readout b { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--accent); }
+.lab-note { font-size: 12.4px; color: var(--ink-3); margin: 14px 0 0; }
+
+/* ---------- quiz ---------- */
+.quiz { margin: 20px 0 28px; }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.q .qh { font-weight: 650; font-size: 14px; margin-bottom: 4px; }
+.q .qzh { font-size: 13.2px; color: var(--ink-2); margin-bottom: 10px; }
+.q .opts { display: grid; gap: 6px; }
+.q button.opt { text-align: left; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 8px; padding: 8px 12px; cursor: pointer; font-family: var(--sans); font-size: 13px; }
+.q button.opt:hover { border-color: var(--accent); }
+.q button.opt.right { border-color: var(--accent-2); background: var(--accent-2-soft); color: var(--accent-2); font-weight: 650; }
+.q button.opt.wrong { border-color: var(--warn); background: var(--warn-soft); color: var(--warn); }
+.q .fb { font-size: 12.6px; margin-top: 9px; min-height: 0; color: var(--ink-2); }
+.q .fb.ok { color: var(--accent-2); }
+.q .fb.no { color: var(--warn); }
+
+/* ---------- footer nav ---------- */
+.nav-footer { display: flex; justify-content: space-between; gap: 14px; border-top: 1px solid var(--line); padding-top: 22px; margin-top: 60px; font-size: 13px; }
+.nav-footer a { display: block; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); max-width: 46%; }
+.nav-footer .lbl { display: block; font-size: 11px; color: var(--ink-3); }
+.foot { font-size: 12px; color: var(--ink-3); text-align: center; margin-top: 28px; }
+
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; gap: 24px; }
+  .sidebar { position: static; max-height: none; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+  .toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .toc .grp { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .row { grid-template-columns: 1fr; gap: 12px; }
+  .col.zh { border-left: 0; border-top: 1px dashed var(--line); padding: 12px 0 0; }
+  body[data-lang="en"] .col.zh, body[data-lang="zh"] .col.en { display: none; }
+  .lab-grid { grid-template-columns: 1fr; }
+  .topbar-inner { padding: 8px 16px; }
+  .layout { padding: 24px 16px 60px; }
+}
+@media print {
+  .topbar, .sidebar, #progress, .nav-footer, .tools { display: none !important; }
+  .layout { display: block; padding: 0; }
+  .figure, .card, .eq, .callout, .table-wrap { box-shadow: none; break-inside: avoid; }
+  section { break-inside: avoid; }
+}
+
+</style>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']], processEscapes: true },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] },
+  chtml: { scale: 1.02 }
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js"></script>
+</head>
+<body id="top" data-lang="bi">
+<div id="progress"></div>
+<div class="topbar"><div class="topbar-inner">
+  <div class="brand"><a class="b1" href="#top">Lagrangian mechanics for robotics</a><span class="b2">面向机器人的拉格朗日力学 · 完整教程</span></div>
+  <div class="tools">
+    <div class="seg" aria-label="Language mode">
+      <button data-lang-set="bi">Bilingual</button><button data-lang-set="en">EN</button><button data-lang-set="zh">中文</button>
+    </div>
+    <button class="icon-btn" id="theme-toggle">☾ Dark</button>
+  </div>
+</div></div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <h4>Contents · 目录</h4>
+    <ul class="toc">
+      <li class="grp">Overview · 导览</li>
+      <li><a href="#about">About this tutorial</a></li>
+      <li><a href="#objectives">Learning objectives</a></li>
+      <li><a href="#roadmap">Outline &amp; roadmap</a></li>
+      <li><a href="#notation">Notation cheat sheet</a></li>
+      <li><a href="#reading">Bilingual layout</a></li>
+      <li class="grp">01 · Foundations / 基础</li>
+      <li><a href="#s1">01 Constraints</a></li>
+      <li><a href="#s2">02 Generalised coordinates</a></li>
+      <li><a href="#s3">03 Incline: generalised coordinates</a></li>
+      <li><a href="#s4">04 Pendulum on a cart: q</a></li>
+      <li><a href="#s5">05 D'Alembert's principle</a></li>
+      <li class="grp">02 · Three formulations / 三类方程</li>
+      <li><a href="#s6">06 Lagrange equations: 1st formulation</a></li>
+      <li><a href="#s7">07 Incline: 1st formulation</a></li>
+      <li><a href="#s8">08 Lagrange equations: 2nd formulation</a></li>
+      <li><a href="#s9">09 Incline: 2nd formulation</a></li>
+      <li><a href="#s10">10 Lagrange equations: 3rd formulation</a></li>
+      <li><a href="#s11">11 Incline: 3rd formulation</a></li>
+      <li><a href="#lab">Interactive verification lab</a></li>
+      <li><a href="#compare">Comparison of the three</a></li>
+      <li class="grp">03 · Advantages &amp; robotics / 优势</li>
+      <li><a href="#s12">12 Advantages of the Lagrangian formulation</a></li>
+      <li><a href="#limits">Limitations &amp; trade-offs</a></li>
+      <li><a href="#comparison">Newton–Euler vs Lagrange</a></li>
+      <li><a href="#pipeline">From physics to controller</a></li>
+      <li><a href="#quiz">Self-check quiz</a></li>
+      <li><a href="#further">Further reading</a></li>
+    </ul>
+    <div class="side-note">Bilingual · MathJax · interactive incline lab · self-check quiz.<br>中英对照 · 公式渲染 · 斜面交互实验台 · 自测题。</div>
+  </aside>
+
+  <main>
+<div class="hero">
+      <div class="kicker">Tutorial · Chapter 3 · Lagrangian mechanics</div>
+      <h1>Lagrangian mechanics for robotics</h1>
+      <p class="h-cn">面向机器人的拉格朗日力学</p>
+      <p class="lede biling"><span class="en">A bilingual, example-driven tutorial that takes the chapter outline — constraints, generalised coordinates, d'Alembert's principle and the three formulations of Lagrange's equations — and turns it into a working modelling tool for robot dynamics.</span><span class="zh">以「约束 → 广义坐标 → 达朗贝尔原理 → 三类拉格朗日方程 → 优势」为骨架的中英对照教程，用同一个斜面滑块例子贯穿三种表述，最终落到机器人动力学标准式 \(M(q)\ddot q + C(q,\dot q)\dot q + g(q) = \tau\)。</span></p>
+      <div class="tag-row"><span class="tag">Bilingual 中英对照</span><span class="tag">13 outline topics</span><span class="tag">MathJax · offline</span><span class="tag">Interactive incline lab</span><span class="tag">Self-check quiz</span></div>
+    </div>
+
+<section id="about">
+      <div class="sec-head"><div class="num">00 / OVERVIEW</div><h2 class="h-en">About this tutorial</h2><p class="h-cn">本教程说明</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span><p>Robots are <strong>constrained multibody systems</strong>: joints remove degrees of freedom, motors inject generalised forces, and the equations of motion must be written in joint coordinates. Newtonian (vector) mechanics forces you to track every reaction force at every joint; Lagrangian (analytical) mechanics only asks for two scalar functions, kinetic energy \(T\) and potential energy \(V\).</p><p>This tutorial follows the chapter outline exactly, but adds a robotics thread to every topic: what the concept means for a manipulator, a cart–pole, or a wheeled mobile robot. All three formulations are demonstrated on the <em>same</em> system — a mass on an inclined plane — so that their differences are purely about information and structure, not about physics.</p></div>
+        <div class="col zh"><span class="lang">中文</span><p>机器人本质上是<strong>受约束多体系统</strong>：关节削减自由度、电机注入广义力、运动方程必须写在关节坐标里。牛顿（矢量）力学要求逐一追踪每个关节处的约束反力；拉格朗日（分析）力学只要求两个标量函数——动能 \(T\) 与势能 \(V\)。</p><p>本教程严格遵循原大纲顺序，但为每个主题补上一条「机器人线索」：该概念对机械臂、小车-摆、轮式移动机器人分别意味着什么。三种表述全部用<em>同一个</em>系统（斜面滑块）演示，因此它们的差别只在于「给出多少信息」与「方程的结构」，而非物理结论。</p></div>
+      </div>
+      <div class="callout note"><div class="ct">Reading convention · 约定</div><p>In this tutorial, <em>"first formulation"</em> = Lagrange's equations of the first kind (redundant coordinates + multipliers); <em>"second formulation"</em> = equations of the second kind in minimal generalised coordinates; <em>"third formulation"</em> = the structured matrix / Christoffel (manipulator) form \(M\ddot q+C\dot q+g=\tau\). Naming conventions differ between textbooks; this one is chosen because it is the one used in robotics dynamics.</p><p>本教程约定：「第一类」= 冗余坐标 + 拉格朗日乘子；「第二类」= 最小广义坐标下的欧拉-拉格朗日方程；「第三类」= 结构化矩阵 / Christoffel（机械臂）形式。各教材命名不完全统一，此处采用机器人动力学中最实用的划分。</p></div>
+    </section>
+
+<section id="objectives">
+      <div class="sec-head"><div class="num">00 / GOALS</div><h2 class="h-en">Learning objectives</h2><p class="h-cn">学习目标</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span><ol><li>Classify constraints as holonomic / nonholonomic, scleronomic / rheonomic, ideal, and compute degrees of freedom.</li><li>Choose a minimal set of generalised coordinates for a robot and derive the kinematics \(r_i(q,t)\), \(J(q)\).</li><li>State d'Alembert's principle and use it to eliminate constraint forces and derive Lagrange's equations.</li><li>Apply all three formulations and explain what each one delivers (constraint forces, motion, control-ready structure).</li><li>Recognise the standard robot dynamics form and its structural properties used in control design.</li><li>Explain the advantages and the limits of the Lagrangian formulation versus Newton–Euler.</li></ol></div>
+        <div class="col zh"><span class="lang">中文</span><ol><li>区分完整/非完整、定常/非定常、理想约束，并计算自由度。</li><li>为机器人选取最小广义坐标，推导 \(r_i(q,t)\) 与雅可比 \(J(q)\)。</li><li>表述达朗贝尔原理，用它消去约束力并导出拉格朗日方程。</li><li>运用三类方程，并说明各自额外给出的信息（约束力 / 运动 / 可用于控制的结构）。</li><li>认出机器人动力学标准式及其在控制器设计中的结构性质。</li><li>说明拉格朗日表述相对牛顿-欧拉法的优势与局限。</li></ol></div>
+      </div>
+    </section>
+
+<section id="roadmap">
+      <div class="sec-head"><div class="num">00 / OUTLINE</div><h2 class="h-en">Outline &amp; roadmap</h2><p class="h-cn">大纲与路线图</p><div class="rule"></div></div>
+      <p class="biling"><span class="en">The 13 outline topics, grouped by the conceptual step they belong to. Each label links to its section.</span><span class="zh">按概念阶段重新分组的 13 个大纲主题，每个标签可点击跳转到对应小节。</span></p>
+      <div class="figure">
+        <svg viewBox="0 0 680 480" role="img" xmlns="http://www.w3.org/2000/svg">
+          <title>Roadmap of the 13 outline topics</title><desc>Four bands: foundations, first formulation, second formulation, third formulation, plus advantages and the robotics thread.</desc>
+          <rect x="0" y="0" width="680" height="480" fill="none"/>
+          <g class="svg-box"><rect x="20" y="14" width="640" height="112" rx="12"/></g>
+          <text class="svg-th svg-accent" x="36" y="38">A · Foundations 基础</text>
+          <text class="svg-ts" x="36" y="58">Constraints and coordinates before any equation of motion</text>
+          <g class="svg-ts">
+            <a href="#s1"><text x="36" y="86">01 Constraints</text></a>
+            <a href="#s2"><text x="168" y="86">02 Generalised coordinates</text></a>
+            <a href="#s3"><text x="368" y="86">03 Incline: q</text></a>
+            <a href="#s4"><text x="484" y="86">04 Cart–pole: q</text></a>
+            <a href="#s5"><text x="36" y="110">05 D'Alembert's principle</text></a>
+          </g>
+          <g class="svg-box"><rect x="20" y="138" width="640" height="88" rx="12"/></g>
+          <text class="svg-th svg-accent" x="36" y="162">B · First formulation 第一类</text>
+          <text class="svg-ts" x="36" y="182">Redundant coordinates, multipliers, constraint forces</text>
+          <g class="svg-ts">
+            <a href="#s6"><text x="36" y="210">06 Lagrange equations: first formulation</text></a>
+            <a href="#s7"><text x="380" y="210">07 Incline: first formulation</text></a>
+          </g>
+          <g class="svg-box"><rect x="20" y="238" width="640" height="88" rx="12"/></g>
+          <text class="svg-th svg-accent" x="36" y="262">C · Second formulation 第二类</text>
+          <text class="svg-ts" x="36" y="282">Minimal coordinates, energy-only equations of motion</text>
+          <g class="svg-ts">
+            <a href="#s8"><text x="36" y="310">08 Lagrange equations: second formulation</text></a>
+            <a href="#s9"><text x="390" y="310">09 Incline: second formulation</text></a>
+          </g>
+          <g class="svg-box"><rect x="20" y="338" width="640" height="88" rx="12"/></g>
+          <text class="svg-th svg-accent" x="36" y="362">D · Third formulation 第三类</text>
+          <text class="svg-ts" x="36" y="382">Matrix / Christoffel form, control-ready structure</text>
+          <g class="svg-ts">
+            <a href="#s10"><text x="36" y="410">10 Lagrange equations: Lagrange's third formulation</text></a>
+            <a href="#s11"><text x="440" y="410">11 Incline: third formulation</text></a>
+          </g>
+          <g class="svg-box"><rect x="20" y="438" width="640" height="34" rx="10"/></g>
+          <text class="svg-th svg-accent2" x="36" y="460"><a href="#s12">12 Advantages of the Lagrangian formulation → robotics: M q̈ + C q̇ + g = τ</a></text>
+        </svg>
+        <div class="cap"><span class="en">Figure 1 — The chapter outline as a four-stage modelling pipeline.</span><span class="zh">图 1 — 把大纲看作四阶段建模流水线：坐标 → 消约束 → 能量方程 → 结构化动力学。</span></div>
+      </div>
+    </section>
+
+<section id="notation">
+      <div class="sec-head"><div class="num">00 / NOTATION</div><h2 class="h-en">Notation cheat sheet</h2><p class="h-cn">符号速查表</p><div class="rule"></div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Symbol</th><th>English</th><th>中文</th></tr></thead>
+        <tbody>
+          <tr><td>\(q,\ \dot q,\ \ddot q\)</td><td>Generalised coordinates, velocities, accelerations</td><td>广义坐标、广义速度、广义加速度</td></tr>
+          <tr><td>\(T,\ V,\ L=T-V\)</td><td>Kinetic energy, potential energy, Lagrangian</td><td>动能、势能、拉格朗日量</td></tr>
+          <tr><td>\(Q_i\)</td><td>Generalised force conjugate to \(q_i\) (unit: work / unit of \(q_i\))</td><td>与 \(q_i\) 共轭的广义力（量纲 = 功 / \(q_i\) 单位）</td></tr>
+          <tr><td>\(\delta r,\ \delta q\)</td><td>Virtual displacement (at frozen time \(t\))</td><td>虚位移（固定时刻 \(t\)）</td></tr>
+          <tr><td>\(f_k(q,t)=0\)</td><td>Holonomic constraint, \(k=1\dots m\)</td><td>完整约束（几何约束）</td></tr>
+          <tr><td>\(A(q)\dot q=0\)</td><td>Pfaffian (nonholonomic) constraint</td><td>普法夫（非完整）约束</td></tr>
+          <tr><td>\(\lambda_k\)</td><td>Lagrange multiplier = magnitude of constraint force</td><td>拉格朗日乘子 = 约束力的大小</td></tr>
+          <tr><td>\(J=\partial r/\partial q\)</td><td>Jacobian; \(Q=J^{\mathsf T}F\)</td><td>雅可比；\(Q=J^{\mathsf T}F\) 把外力映射为广义力</td></tr>
+          <tr><td>\(M(q)\)</td><td>Inertia / mass matrix, symmetric positive definite</td><td>惯性（质量）矩阵，对称正定</td></tr>
+          <tr><td>\(C(q,\dot q)\dot q\)</td><td>Coriolis / centrifugal terms (Christoffel symbols)</td><td>科氏 / 离心项（Christoffel 符号）</td></tr>
+          <tr><td>\(g(q)=\partial V/\partial q\)</td><td>Gravity torque vector</td><td>重力矩向量</td></tr>
+          <tr><td>\(\tau\)</td><td>Actuator joint torques / forces</td><td>关节驱动力矩 / 力</td></tr>
+          <tr><td>\(\mathcal D\)</td><td>Rayleigh dissipation function; \(Q^{(d)}=-\partial\mathcal D/\partial\dot q\)</td><td>瑞利耗散函数；阻尼广义力</td></tr>
+          <tr><td>\(d = n-m\)</td><td>Degrees of freedom (coordinates minus constraints)</td><td>自由度 = 坐标数 − 约束数</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+<section id="reading">
+      <div class="sec-head"><div class="num">00 / HOW TO READ</div><h2 class="h-en">Bilingual layout</h2><p class="h-cn">双语排版说明</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span><p>Every explanatory block is a two-column row: English on the left, Chinese on the right, aligned paragraph by paragraph. Equations, figures and tables are language-neutral and span the full width. Use the <strong>Bilingual / EN / 中文</strong> switch in the top bar to collapse either column, and the theme switch for dark mode. The pages work offline, including the MathJax typesetting and fonts.</p></div>
+        <div class="col zh"><span class="lang">中文</span><p>每个讲解块都是左右两栏：左英文、右中文，逐段对齐。公式、图示与表格与语言无关，通栏显示。顶栏的 <strong>Bilingual / EN / 中文</strong> 可切换单语或双语，旁边按钮可切换深色模式。整站（含 MathJax 公式渲染与字体）可完全离线使用。</p></div>
+      </div>
+    </section>
+
+<section id="s1">
+      <div class="sec-head"><div class="num">01 / CONSTRAINTS</div><h2 class="h-en">Constraints</h2><p class="h-cn">约束</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span>
+          <p>A <strong>constraint</strong> is any condition that restricts the configurations or velocities of a mechanical system. For \(n\) Cartesian coordinates and \(m\) independent constraints, the number of <strong>degrees of freedom</strong> is \(d = n - m\). Constraints are the reason robotics needs analytical mechanics: a 6-axis arm has 36 Cartesian coordinates for its links but only 6 independent joint variables.</p>
+          <p><strong>Holonomic</strong> constraints are equations in positions and time only, \(f_k(q,t)=0\). They are <em>scleronomic</em> if time does not appear explicitly, <em>rheonomic</em> if it does. <strong>Nonholonomic</strong> constraints involve velocities and cannot be integrated to a position-level equation; the linear (Pfaffian) case is \(A(q)\dot q = 0\). A constraint is <strong>bilateral</strong> (equality) or <strong>unilateral</strong> (inequality, e.g. contact \(g(q)\ge 0\)).</p>
+          <p>A constraint is <strong>ideal</strong> when its reaction forces do zero virtual work: \(\sum_i \mathbf F_i^{(c)}\cdot\delta \mathbf r_i = 0\). This single property is what lets d'Alembert's principle — and therefore all of Lagrangian mechanics — discard constraint forces entirely.</p>
+        </div>
+        <div class="col zh"><span class="lang">中文</span>
+          <p><strong>约束</strong>是限制力学系统位形或速度的条件。若系统有 \(n\) 个笛卡尔坐标、\(m\) 个独立约束，则<strong>自由度</strong>为 \(d=n-m\)。约束正是机器人学需要分析力学的原因：六轴机械臂各连杆共有 36 个笛卡尔坐标，但只有 6 个独立关节变量。</p>
+          <p><strong>完整约束</strong>（几何约束）只含位置与时间：\(f_k(q,t)=0\)；不显含时间称为<em>定常</em>，显含时间称为<em>非定常</em>。<strong>非完整约束</strong>含速度且不可积分为位置层方程，线性（普法夫）形式为 \(A(q)\dot q=0\)。约束还分<strong>双边</strong>（等式）与<strong>单边</strong>（不等式，如接触 \(g(q)\ge0\)）。</p>
+          <p>若约束反力的虚功为零，即 \(\sum_i \mathbf F_i^{(c)}\cdot\delta\mathbf r_i=0\)，则称之为<strong>理想约束</strong>。正是这一条性质使达朗贝尔原理——进而整个拉格朗日力学——能够彻底消去约束力。</p>
+        </div>
+      </div>
+      <div class="eq"><span class="eq-label">(C1)</span>\[f_k(q,t)=0,\quad k=1,\dots,m \qquad\Longrightarrow\qquad d=n-m\]
+        <div class="eq-cap biling"><span class="en">Holonomic constraints reduce the configuration space to a \(d\)-dimensional manifold.</span><span class="zh">完整约束把位形空间压缩为 \(d\) 维流形。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(C2)</span>\[A(q)\,\dot q = 0, \qquad \sum_i \mathbf F_i^{(c)}\cdot\delta \mathbf r_i = 0\]
+        <div class="eq-cap biling"><span class="en">Pfaffian nonholonomic constraint (left); ideal-constraint condition (right).</span><span class="zh">左：普法夫型非完整约束；右：理想约束条件。</span></div>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Type</th><th>English</th><th>中文</th><th>Robotics instance</th></tr></thead>
+        <tbody>
+          <tr><td>Holonomic, scleronomic</td><td>Position-only, time-independent</td><td>只含位置、定常</td><td>Revolute / prismatic joint, closed kinematic loop</td></tr>
+          <tr><td>Holonomic, rheonomic</td><td>Position-only, explicitly time-dependent</td><td>只含位置、非定常</td><td>Moving base, prescribed trajectory constraint</td></tr>
+          <tr><td>Nonholonomic</td><td>Velocity-level, non-integrable</td><td>速度层、不可积</td><td>Rolling without slipping of a wheel</td></tr>
+          <tr><td>Unilateral</td><td>Inequality, may become inactive</td><td>不等式、可脱离</td><td>Foot–ground contact, joint limits</td></tr>
+          <tr><td>Ideal</td><td>Reaction does no virtual work</td><td>反力虚功为零</td><td>Frictionless bearing, rigid linkage</td></tr>
+        </tbody>
+      </table></div>
+      <div class="callout robot"><div class="ct">Robotics thread · 机器人线索</div>
+        <p><span class="en">Joint constraints in a serial manipulator are holonomic and ideal, so minimal joint coordinates \(q\in\mathbb R^n\) exist and the second formulation applies directly. A differential-drive robot has a nonholonomic no-slip constraint \(-\dot x\sin\theta+\dot y\cos\theta=0\); a legged robot has unilateral contact constraints that appear as multipliers \(J_c^{\mathsf T}\lambda\).</span></p>
+        <p><span class="zh">串联机械臂的关节约束是完整且理想的，因此存在最小关节坐标 \(q\in\mathbb R^n\)，可直接使用第二类方程。差速轮式机器人有非完整无滑动约束 \(-\dot x\sin\theta+\dot y\cos\theta=0\)；足式机器人的接触是单边约束，会以乘子项 \(J_c^{\mathsf T}\lambda\) 出现。</span></p>
+      </div>
+    </section>
+
+<section id="s2">
+      <div class="sec-head"><div class="num">02 / COORDINATES</div><h2 class="h-en">Generalised coordinates</h2><p class="h-cn">广义坐标</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span>
+          <p><strong>Generalised coordinates</strong> \(q_1,\dots,q_d\) are any independent parameters that uniquely specify the configuration of the system. They need not be Cartesian lengths: angles, distances, and even dimensionless quantities are allowed, and different coordinates may carry different units. The set of all configurations is the <strong>configuration space</strong> (a manifold); its dimension is the number of degrees of freedom \(d\).</p>
+          <p>The Cartesian position of every particle/body is a function of \(q\) and possibly time, \(\mathbf r_i = \mathbf r_i(q,t)\). Differentiating gives the velocity and the <strong>Jacobian</strong>, together with the two identities that make the d'Alembert → Lagrange derivation work:</p>
+          <p>Generalised velocities \(\dot q\) are <em>not</em> independent of \(q\) along a trajectory, but in the variational formalism \(q\) and \(\dot q\) are treated as independent arguments of \(L(q,\dot q,t)\). The state is the pair \((q,\dot q)\), of dimension \(2d\). If \(q_j\) does not appear in \(L\) it is a <strong>cyclic (ignorable) coordinate</strong>, and its conjugate momentum \(p_j=\partial L/\partial\dot q_j\) is conserved.</p>
+        </div>
+        <div class="col zh"><span class="lang">中文</span>
+          <p><strong>广义坐标</strong> \(q_1,\dots,q_d\) 是能唯一确定系统位形的一组独立参数。它们不必是笛卡尔长度：角度、距离甚至无量纲量均可，各坐标单位也可以不同。所有位形的集合构成<strong>位形空间</strong>（流形），其维数即自由度 \(d\)。</p>
+          <p>每个质点/刚体的笛卡尔位置都是 \(q\)（可能还有时间）的函数 \(\mathbf r_i=\mathbf r_i(q,t)\)。求导即可得到速度与<strong>雅可比</strong>，以及使「达朗贝尔 → 拉格朗日」推导成立的两个恒等式（见下式）。</p>
+          <p>沿真实轨迹 \(\dot q\) 并不独立于 \(q\)，但在变分形式中 \(q\) 与 \(\dot q\) 被当作 \(L(q,\dot q,t)\) 的独立自变量。状态是 \((q,\dot q)\)，维数 \(2d\)。若 \(L\) 中不显含 \(q_j\)，则称之为<strong>循环（可忽略）坐标</strong>，其共轭动量 \(p_j=\partial L/\partial\dot q_j\) 守恒。</p>
+        </div>
+      </div>
+      <div class="eq key"><span class="eq-label">(G1)</span>\[\mathbf r_i=\mathbf r_i(q,t),\qquad \dot{\mathbf r}_i=\sum_{j=1}^{d}\frac{\partial \mathbf r_i}{\partial q_j}\dot q_j+\frac{\partial \mathbf r_i}{\partial t}=J_i(q)\,\dot q+\mathbf b_i\]
+        <div class="eq-cap biling"><span class="en">Kinematic map: positions in the inertial frame expressed in joint coordinates. Velocities must be measured in an inertial frame — the most common source of modelling errors.</span><span class="zh">运动学映射：惯性系位置用关节坐标表示。速度必须在惯性系中度量——这是建模最常见的错误来源。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(G2)</span>\[\frac{\partial \mathbf r_i}{\partial q_j}=\frac{\partial \dot{\mathbf r}_i}{\partial \dot q_j}, \qquad \frac{d}{dt}\!\left(\frac{\partial \mathbf r_i}{\partial q_j}\right)=\frac{\partial \dot{\mathbf r}_i}{\partial q_j}\]
+        <div class="eq-cap biling"><span class="en">The "cancellation of dots" identities used in Section 05.</span><span class="zh">第 05 节推导中使用的「点号可消去」恒等式。</span></div>
+      </div>
+      <div class="callout robot"><div class="ct">Robotics thread · 机器人线索</div>
+        <p><span class="en">For a manipulator, \(q\) is literally the joint vector from the URDF: \(q_i=\theta_i\) for revolute joints (rad) and \(q_i=d_i\) for prismatic joints (m). Homogeneous transforms \(T(q)\) give \(\mathbf r_i(q)\); the geometric Jacobian \(J(q)=\partial \mathbf r/\partial q\) maps joint velocities to Cartesian velocities, \(\mathbf v = J(q)\dot q\). The same Jacobian maps a Cartesian wrench to joint torques, \(\tau = J^{\mathsf T}(q)F\).</span></p>
+        <p><span class="zh">对机械臂而言，\(q\) 就是 URDF 中的关节向量：转动关节 \(q_i=\theta_i\)（rad），移动关节 \(q_i=d_i\)（m）。齐次变换 \(T(q)\) 给出 \(\mathbf r_i(q)\)；几何雅可比 \(J(q)=\partial\mathbf r/\partial q\) 把关节速度映射为笛卡尔速度 \(\mathbf v=J(q)\dot q\)，其转置把笛卡尔力/力矩映射为关节力矩 \(\tau=J^{\mathsf T}(q)F\)。</span></p>
+      </div>
+    </section>
+
+<section id="s3">
+      <div class="sec-head"><div class="num">03 / EXAMPLE</div><h2 class="h-en">Mass on an inclined plane: generalised coordinates</h2><p class="h-cn">斜面滑块：广义坐标</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span>
+          <p>A point mass \(m\) slides without friction on a plane inclined by \(\alpha\). In Cartesian coordinates \((x,y)\) with \(y\) upward it has two coordinates and one holonomic constraint, hence \(d = 2-1 = 1\). Take the origin on the slope and let \(x\) increase upslope, so the plane is \(y=x\tan\alpha\). Written with the <em>unit</em> outward normal \(\mathbf n=(-\sin\alpha,\cos\alpha)\), the constraint is \(f(x,y)=y\cos\alpha-x\sin\alpha=0\); since \(\nabla f\) has unit length, the multiplier in Chapter 02 will equal the physical normal force directly.</p>
+          <p>Choose the single generalised coordinate \(q=s\), the distance travelled down the slope (towards decreasing \(x\) and \(y\)). The kinematic map is \(\mathbf r=(-s\cos\alpha,\,-s\sin\alpha)\), so \(\dot{\mathbf r}=\dot s(-\cos\alpha,-\sin\alpha)\) and \(|\dot{\mathbf r}|^2=\dot s^2\). The kinetic and potential energies, and the Lagrangian, are then:</p>
+        </div>
+        <div class="col zh"><span class="lang">中文</span>
+          <p>质量 \(m\) 的质点沿倾角 \(\alpha\) 的斜面无摩擦下滑。取 \(y\) 竖直向上的笛卡尔坐标 \((x,y)\)，有 2 个坐标、1 个完整约束，故 \(d=2-1=1\)。原点取在斜面上，令 \(x\) 沿上坡方向增大，则斜面为 \(y=x\tan\alpha\)。用<em>单位</em>外法向 \(\mathbf n=(-\sin\alpha,\cos\alpha)\) 写成 \(f(x,y)=y\cos\alpha-x\sin\alpha=0\)，\(\nabla f\) 为单位向量——这一取法会让第 02 章中的乘子直接等于真实法向力大小。</p>
+          <p>取单个广义坐标 \(q=s\)（沿斜面下滑的距离，对应 \(x,y\) 同时减小），运动学映射为 \(\mathbf r=(-s\cos\alpha,-s\sin\alpha)\)，于是 \(\dot{\mathbf r}=\dot s(-\cos\alpha,-\sin\alpha)\)、\(|\dot{\mathbf r}|^2=\dot s^2\)。动能、势能与拉格朗日量为：</p>
+        </div>
+      </div>
+      <div class="figure">
+        <svg viewBox="0 0 680 260" role="img" xmlns="http://www.w3.org/2000/svg">
+          <title>Mass on an inclined plane with generalised coordinate s</title>
+          <desc>Wedge at angle alpha, a block on the slope, gravity mg downward, normal force N perpendicular to the slope, and s measured down the slope.</desc>
+          <line class="svg-line" x1="40" y1="220" x2="640" y2="220"/>
+          <path class="svg-thin" d="M50 220L42 230 M90 220L82 230 M130 220L122 230 M170 220L162 230 M210 220L202 230 M250 220L242 230 M290 220L282 230 M330 220L322 230 M370 220L362 230 M410 220L402 230 M450 220L442 230 M490 220L482 230 M530 220L522 230 M570 220L562 230 M610 220L602 230"/>
+          <path class="svg-line" d="M120 220L560 220L560 60Z"/>
+          <path class="svg-dash" d="M120 220L200 220"/>
+          <path class="svg-line" d="M180 220 A 60 60 0 0 0 176.4 199.5"/>
+          <text class="svg-ts" x="186" y="210">α</text>
+          <g transform="translate(379.2 110.9) rotate(-20)">
+            <rect class="svg-box" x="-20" y="-14" width="40" height="28" rx="3"/>
+            <rect x="-20" y="-14" width="40" height="28" rx="3" fill="var(--accent)" opacity=".22"/>
+          </g>
+          <line class="svg-line" x1="379.2" y1="110.9" x2="379.2" y2="176" stroke="var(--ink-2)" marker-end="url(#a1)"/>
+          <line x1="379.2" y1="110.9" x2="358.7" y2="54.6" stroke="var(--accent-2)" stroke-width="1.8" marker-end="url(#a2)"/>
+          <line x1="379.2" y1="110.9" x2="323" y2="131.3" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#a3)"/>
+          <text class="svg-th" x="388" y="168">m g</text>
+          <text class="svg-th svg-accent2" x="336" y="52">N</text>
+          <text class="svg-th svg-accent" x="296" y="146">s</text>
+          <text class="svg-ts" x="470" y="200">f = y cosα − x sinα = 0</text>
+          <defs>
+            <marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker>
+            <marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker>
+            <marker id="a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker>
+          </defs>
+        </svg>
+        <div class="cap"><span class="en">Figure 1.1 — One degree of freedom; \(s\) is the minimal coordinate; \(\mathbf n\) is the unit normal of the constraint.</span><span class="zh">图 1.1 — 单自由度；\(s\) 为最小坐标；\(\mathbf n\) 为约束的单位法向。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(E1)</span>\[\mathbf r(s)=\begin{bmatrix}-s\cos\alpha\\ -s\sin\alpha\end{bmatrix},\quad T=\tfrac12 m\dot s^2,\quad V=mg\,(-s\sin\alpha)=-mg s\sin\alpha\]
+        <div class="eq-cap biling"><span class="en">Note \(V\) decreases as \(s\) increases: the mass loses height while moving downslope.</span><span class="zh">注意 \(V\) 随 \(s\) 增大而减小：下滑即降低高度。</span></div>
+      </div>
+      <div class="eq key"><span class="eq-label">(E2)</span>\[L(s,\dot s)=T-V=\tfrac12 m\dot s^2+mg s\sin\alpha\]
+        <div class="eq-cap biling"><span class="en">The Lagrangian for the whole incline problem — one scalar function, one coordinate, no reaction forces.</span><span class="zh">整个斜面问题的拉格朗日量：一个标量函数、一个坐标、不含任何约束反力。</span></div>
+      </div>
+      <div class="callout note"><div class="ct">Coordinate choice is not unique · 坐标不唯一</div>
+        <p><span class="en">Using the horizontal displacement \(q=x\) instead gives \(\mathbf r=(x,x\tan\alpha)\), \(T=\tfrac12 m\dot x^2\sec^2\alpha\), \(V=mgx\tan\alpha\). The energies look different, the physics does not. Good coordinates are the ones that make \(T\) and \(V\) simple.</span></p>
+        <p><span class="zh">若改用水平位移 \(q=x\)，则 \(\mathbf r=(x,x\tan\alpha)\)、\(T=\tfrac12 m\dot x^2\sec^2\alpha\)、\(V=mgx\tan\alpha\)。能量表达式变了，物理不变。好的坐标让 \(T\) 与 \(V\) 尽量简单。</span></p>
+      </div>
+    </section>
+
+<section id="s4">
+      <div class="sec-head"><div class="num">04 / EXAMPLE</div><h2 class="h-en">Pendulum on a cart: generalised coordinates</h2><p class="h-cn">小车-摆：广义坐标</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span>
+          <p>Now take a cart of mass \(M\) at horizontal position \(x\), carrying a point mass \(m\) on a massless rod of length \(\ell\); let \(\theta\) be measured from the <em>upward</em> vertical (the standard cart–pole convention). There are two degrees of freedom, so \(q=(x,\theta)\). The configuration space is \(\mathbb R\times S^1\): a line times a circle — the reason a single chart cannot cover every orientation.</p>
+          <p>Write the bob's inertial position, differentiate it, and form the energies. The cross term \(2\ell\dot x\dot\theta\cos\theta\) is the coupling between the two coordinates; it is the reason the mass matrix is not diagonal.</p>
+          <p>The non-conservative inputs are the applied force \(F\) and viscous damping: linear \(c_x\dot x\) at the cart and torsional \(c_\theta\dot\theta\) at the pivot. They enter as generalised forces, or equivalently through the Rayleigh dissipation function \(\mathcal D\) — the same \(c_\varphi\dot\varphi\) term encountered in Newtonian free-body models.</p>
+        </div>
+        <div class="col zh"><span class="lang">中文</span>
+          <p>设质量 \(M\) 的小车水平位置为 \(x\)，其上铰接长 \(\ell\) 的无质量杆与质点 \(m\)；\(\theta\) 从<em>竖直向上</em>方向量起（小车-倒立摆的标准约定）。系统有 2 个自由度，取 \(q=(x,\theta)\)。位形空间是 \(\mathbb R\times S^1\)：一条直线与一个圆的乘积——这正是一张坐标图无法覆盖所有姿态的原因。</p>
+          <p>写出摆球在惯性系中的位置并求导，再构造能量。交叉项 \(2\ell\dot x\dot\theta\cos\theta\) 体现两个坐标之间的耦合，也是质量矩阵非对角的原因。</p>
+          <p>非保守输入为施加力 \(F\) 与黏性阻尼：小车平动阻尼 \(c_x\dot x\)、转轴转动阻尼 \(c_\theta\dot\theta\)。它们以广义力形式进入，或等价地通过瑞利耗散函数 \(\mathcal D\) 进入——即牛顿受力图中出现过的 \(c_\varphi\dot\varphi\) 那一项。</p>
+        </div>
+      </div>
+      <div class="figure">
+        <svg viewBox="0 0 680 290" role="img" xmlns="http://www.w3.org/2000/svg">
+          <title>Cart-pole with generalised coordinates x and theta</title>
+          <desc>Cart on a rail, applied force F, pendulum at angle theta from upward vertical, coordinate x along the rail, and viscous damping labels.</desc>
+          <line class="svg-line" x1="50" y1="250" x2="630" y2="250"/>
+          <path class="svg-thin" d="M60 250L52 260 M100 250L92 260 M140 250L132 260 M180 250L172 260 M220 250L212 260 M260 250L252 260 M300 250L292 260 M340 250L332 260 M380 250L372 260 M420 250L412 260 M460 250L452 260 M500 250L492 260 M540 250L532 260 M580 250L572 260 M620 250L612 260"/>
+          <rect x="260" y="205" width="120" height="30" rx="4" fill="var(--accent)" opacity=".2" stroke="var(--ink)" stroke-width="1.5"/>
+          <circle cx="295" cy="241" r="9" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+          <circle cx="345" cy="241" r="9" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+          <circle cx="320" cy="205" r="5" fill="var(--ink)"/>
+          <line class="svg-dash" x1="320" y1="205" x2="320" y2="72"/>
+          <line x1="320" y1="205" x2="375" y2="109.7" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="375" cy="109.7" r="13" fill="var(--viz-series-3)" stroke="var(--ink)" stroke-width="1"/>
+          <path class="svg-line" d="M320 145 A 60 60 0 0 1 350 153"/>
+          <text class="svg-th" x="336" y="140">θ</text>
+          <line x1="380" y1="220" x2="460" y2="220" stroke="var(--accent-2)" stroke-width="1.8" marker-end="url(#b1)"/>
+          <text class="svg-th svg-accent2" x="416" y="210">F</text>
+          <line x1="260" y1="220" x2="190" y2="220" stroke="var(--ink-3)" stroke-width="1.5" marker-end="url(#b2)"/>
+          <text class="svg-ts" x="188" y="210" text-anchor="end">−c_x ẋ</text>
+          <line x1="320" y1="278" x2="430" y2="278" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#b3)"/>
+          <text class="svg-th svg-accent" x="440" y="283">x</text>
+          <text class="svg-ts" x="60" y="60">q = (x, θ)  ·  d = 2  ·  ℝ × S¹</text>
+          <text class="svg-ts" x="60" y="82">Q_θ = −c_θ θ̇</text>
+          <defs>
+            <marker id="b1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker>
+            <marker id="b2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker>
+            <marker id="b3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker>
+          </defs>
+        </svg>
+        <div class="cap"><span class="en">Figure 1.2 — Two coordinates, two degrees of freedom; \(x\) is cyclic, so horizontal momentum is conserved when \(F=0\) and \(c_x=0\).</span><span class="zh">图 1.2 — 两个坐标、两个自由度；\(x\) 为循环坐标，故 \(F=0,\ c_x=0\) 时水平动量守恒。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(P1)</span>\[x_p=x+\ell\sin\theta,\quad y_p=\ell\cos\theta,\qquad \dot x_p=\dot x+\ell\dot\theta\cos\theta,\quad \dot y_p=-\ell\dot\theta\sin\theta\]
+        <div class="eq-cap biling"><span class="en">Inertial-frame velocities of the bob, obtained from \(\mathbf r(q)\).</span><span class="zh">由 \(\mathbf r(q)\) 求导得到的摆球惯性系速度。</span></div>
+      </div>
+      <div class="eq key"><span class="eq-label">(P2)</span>\[T=\tfrac12(M+m)\dot x^2+m\ell\dot x\dot\theta\cos\theta+\tfrac12 m\ell^2\dot\theta^2,\qquad V=mg\ell\cos\theta\]
+        <div class="eq-cap biling"><span class="en">The cross term encodes the dynamic coupling between cart and pole.</span><span class="zh">交叉项编码了小车与摆杆之间的动力学耦合。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(P3)</span>\[Q=\begin{bmatrix}F-c_x\dot x\\ -c_\theta\dot\theta\end{bmatrix},\qquad \mathcal D=\tfrac12 c_x\dot x^2+\tfrac12 c_\theta\dot\theta^2,\qquad Q^{(d)}=-\frac{\partial\mathcal D}{\partial\dot q}\]
+        <div class="eq-cap biling"><span class="en">Generalised forces; the torsional damping torque \(-c_\theta\dot\theta\) is a pure couple, so it needs no lever arm about the centre of mass.</span><span class="zh">广义力；转动阻尼力矩 \(-c_\theta\dot\theta\) 是纯力偶，对质心取矩时不需要力臂。</span></div>
+      </div>
+      <div class="callout note"><div class="ct">Preview · 预告</div>
+        <p><span class="en">From \(T=\tfrac12\dot q^{\mathsf T}M(q)\dot q\) we can already read off the inertia matrix \(M(q)=\begin{bmatrix}M+m & m\ell\cos\theta\\ m\ell\cos\theta & m\ell^2\end{bmatrix}\). Chapter 02's third formulation will turn exactly this object into the standard robot equation.</span></p>
+        <p><span class="zh">由 \(T=\tfrac12\dot q^{\mathsf T}M(q)\dot q\) 已可读出惯性矩阵 \(M(q)=\begin{bmatrix}M+m & m\ell\cos\theta\\ m\ell\cos\theta & m\ell^2\end{bmatrix}\)。第 02 章的第三类方程正是把这个对象变成机器人标准动力学方程。</span></p>
+      </div>
+    </section>
+
+<section id="s5">
+      <div class="sec-head"><div class="num">05 / PRINCIPLE</div><h2 class="h-en">D'Alembert's principle</h2><p class="h-cn">达朗贝尔原理</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span>
+          <p>A <strong>virtual displacement</strong> \(\delta\mathbf r_i\) is an infinitesimal, instantaneous (\(\delta t=0\)) displacement consistent with the constraints. Newton's second law for particle \(i\) reads \(m_i\ddot{\mathbf r}_i=\mathbf F_i^{(a)}+\mathbf F_i^{(c)}\). Rewrite it as a "dynamic equilibrium" by introducing the inertial force \(-m_i\ddot{\mathbf r}_i\), take the dot product with \(\delta\mathbf r_i\), and sum over all particles. For ideal constraints the reaction term vanishes, leaving d'Alembert's principle:</p>
+          <p>Project this vector statement onto the generalised coordinates using \(\delta\mathbf r_i=\sum_j(\partial\mathbf r_i/\partial q_j)\,\delta q_j\). Define the <strong>generalised force</strong> \(Q_j=\sum_i\mathbf F_i^{(a)}\cdot\partial\mathbf r_i/\partial q_j\). Because the \(\delta q_j\) are now independent, each coefficient must vanish separately — this is where the constraint forces disappear and the number of equations drops from \(3N\) to \(d\).</p>
+          <p>The inertial term is converted into derivatives of kinetic energy using the two identities (G2). The result is the Lagrange equation in generalized coordinates, which Chapter 02 restates in three formulations.</p>
+        </div>
+        <div class="col zh"><span class="lang">中文</span>
+          <p><strong>虚位移</strong> \(\delta\mathbf r_i\) 是在固定时刻（\(\delta t=0\)）、满足约束的无穷小位移。质点 \(i\) 的牛顿第二定律为 \(m_i\ddot{\mathbf r}_i=\mathbf F_i^{(a)}+\mathbf F_i^{(c)}\)。引入惯性力 \(-m_i\ddot{\mathbf r}_i\) 把它写成「动平衡」，与 \(\delta\mathbf r_i\) 点乘后对所有质点求和；理想约束使反力项消失，即得达朗贝尔原理：</p>
+          <p>用 \(\delta\mathbf r_i=\sum_j(\partial\mathbf r_i/\partial q_j)\delta q_j\) 把这个矢量表述投影到广义坐标上，并定义<strong>广义力</strong> \(Q_j=\sum_i\mathbf F_i^{(a)}\cdot\partial\mathbf r_i/\partial q_j\)。由于此时 \(\delta q_j\) 相互独立，每个系数必须分别为零——约束力正是在这一步被消去，方程数由 \(3N\) 降为 \(d\)。</p>
+          <p>惯性项借助恒等式 (G2) 化为动能的导数，最终得到广义坐标下的拉格朗日方程；第 02 章将以三种表述重新写出它。</p>
+        </div>
+      </div>
+      <div class="eq key"><span class="eq-label">(D1)</span>\[\sum_i\big(\mathbf F_i^{(a)}-m_i\ddot{\mathbf r}_i\big)\cdot\delta\mathbf r_i=0,\qquad \delta t=0,\qquad \sum_i\mathbf F_i^{(c)}\cdot\delta\mathbf r_i=0\]
+        <div class="eq-cap biling"><span class="en">D'Alembert–Lagrange principle: dynamics written as a virtual-work statement with constraint forces removed.</span><span class="zh">达朗贝尔-拉格朗日原理：把动力学写成虚功表述，并消去约束力。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(D2)</span>\[\delta\mathbf r_i=\sum_j\frac{\partial\mathbf r_i}{\partial q_j}\delta q_j,\qquad Q_j=\sum_i\mathbf F_i^{(a)}\cdot\frac{\partial\mathbf r_i}{\partial q_j}=J^{\mathsf T}F,\qquad \delta W=\sum_j Q_j\,\delta q_j\]
+        <div class="eq-cap biling"><span class="en">Virtual work in generalised coordinates. \(Q_j\delta q_j\) always has units of work, even when \(Q_j\) is a torque.</span><span class="zh">广义坐标下的虚功。即使 \(Q_j\) 是力矩，\(Q_j\delta q_j\) 的量纲也总是功。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(D3)</span>\[\sum_i m_i\ddot{\mathbf r}_i\cdot\frac{\partial\mathbf r_i}{\partial q_j}=\frac{d}{dt}\!\left(\frac{\partial T}{\partial\dot q_j}\right)-\frac{\partial T}{\partial q_j}\quad\Longrightarrow\quad \boxed{\ \frac{d}{dt}\!\left(\frac{\partial T}{\partial\dot q_j}\right)-\frac{\partial T}{\partial q_j}=Q_j\ }\]
+        <div class="eq-cap biling"><span class="en">The inertial term becomes an energy derivative; independence of \(\delta q_j\) gives one equation per degree of freedom.</span><span class="zh">惯性项化为能量导数；\(\delta q_j\) 的独立性给出每个自由度一条方程。</span></div>
+      </div>
+      <details class="deriv"><summary>Derivation of (D3) · (D3) 的推导</summary>
+        <div class="deriv-body">
+          <p>Starting from \(\ddot{\mathbf r}_i\cdot\dfrac{\partial\mathbf r_i}{\partial q_j}=\dfrac{d}{dt}\!\left(\dot{\mathbf r}_i\cdot\dfrac{\partial\mathbf r_i}{\partial q_j}\right)-\dot{\mathbf r}_i\cdot\dfrac{d}{dt}\!\left(\dfrac{\partial\mathbf r_i}{\partial q_j}\right)\), apply (G2):
+            \(\dfrac{\partial\mathbf r_i}{\partial q_j}=\dfrac{\partial\dot{\mathbf r}_i}{\partial\dot q_j}\) and \(\dfrac{d}{dt}\!\left(\dfrac{\partial\mathbf r_i}{\partial q_j}\right)=\dfrac{\partial\dot{\mathbf r}_i}{\partial q_j}\).</p>
+          <p>Then \(\dot{\mathbf r}_i\cdot\dfrac{\partial\dot{\mathbf r}_i}{\partial\dot q_j}=\dfrac{\partial}{\partial\dot q_j}\!\left(\tfrac12\dot{\mathbf r}_i^2\right)\) and \(\dot{\mathbf r}_i\cdot\dfrac{\partial\dot{\mathbf r}_i}{\partial q_j}=\dfrac{\partial}{\partial q_j}\!\left(\tfrac12\dot{\mathbf r}_i^2\right)\). Summing \(m_i\) over all particles and using \(T=\sum_i\tfrac12 m_i\dot{\mathbf r}_i^2\) yields (D3).</p>
+          <p class="biling"><span class="zh">中文：先把加速度项写成「全导数减去一个补偿项」，再用「点号可消去」的两个恒等式把速度点乘化为对 \(\tfrac12\dot{\mathbf r}_i^2\) 的偏导，求和后即为动能的偏导。</span></p>
+        </div>
+      </details>
+      <div class="callout robot"><div class="ct">Robotics thread · 机器人线索</div>
+        <p><span class="en">\(Q=J^{\mathsf T}F\) is the virtual-work/Jacobian-transpose relation used every time a Cartesian contact force or an end-effector wrench is converted into joint torques. D'Alembert's principle is also the "projection onto the admissible motion space" behind Maggi's and Kane's methods and behind constrained dynamics solvers (e.g. RNEA with contact).</span></p>
+        <p><span class="zh">\(Q=J^{\mathsf T}F\) 就是虚功/雅可比转置关系：每当把笛卡尔接触力或末端力螺旋换算成关节力矩时都会用到。达朗贝尔原理本质上也是「向允许运动空间做投影」，是 Maggi 方程、Kane 方法以及带接触约束的动力学求解器（如含接触的 RNEA）的基础。</span></p>
+      </div>
+      <div class="callout warn"><div class="ct">Assumptions · 适用条件</div>
+        <p><span class="en">The derivation assumes holonomic constraints (so that a minimal \(q\) exists), ideal constraints (zero virtual work of reactions, i.e. no friction in the joints), and applied forces that are either conservative or represented by \(Q_j\). Nonholonomic systems require multipliers or Maggi/Boltzmann–Hamel equations.</span></p>
+        <p><span class="zh">推导假设：约束完整（存在最小坐标 \(q\)）、约束理想（反力虚功为零，即关节无摩擦）、外力或保守或以 \(Q_j\) 表示。非完整系统需要乘子法或 Maggi / Boltzmann–Hamel 方程。</span></p>
+      </div>
+    </section>
+
+<section id="s6">
+      <div class="sec-head"><div class="num">06 / FIRST KIND</div><h2 class="h-en">Lagrange equations: first formulation</h2><p class="h-cn">第一类拉格朗日方程（拉格朗日乘子法）</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span>
+          <p>Sometimes a <em>minimal</em> coordinate set is inconvenient or does not exist: closed kinematic chains, contact problems, or nonholonomic velocity constraints. We then keep a <strong>redundant</strong> coordinate vector \(q\in\mathbb R^n\) with \(n>d\), and adjoin \(m=n-d\) independent constraint equations \(f_k(q,t)=0\). Each constraint contributes a generalised constraint force \(\lambda_k\,\partial f_k/\partial q\), where the multiplier \(\lambda_k\) is an unknown function of time.</p>
+          <p>Physically, \(\partial f_k/\partial q\) is the direction in which the constraint resists motion (the normal to the constraint manifold), and \(\lambda_k\) is the magnitude of the reaction. The combined system of \(n\) differential equations plus \(m\) algebraic equations is a <strong>differential-algebraic equation (DAE)</strong>, usually of index 3 in the position-level form.</p>
+        </div>
+        <div class="col zh"><span class="lang">中文</span>
+          <p>有时<em>最小</em>坐标集不方便甚至不存在：闭链机构、接触问题、非完整速度约束。此时保留<strong>冗余</strong>坐标向量 \(q\in\mathbb R^n\)（\(n>d\)），并附加 \(m=n-d\) 个独立约束方程 \(f_k(q,t)=0\)。每个约束贡献一项广义约束力 \(\lambda_k\,\partial f_k/\partial q\)，乘子 \(\lambda_k\) 是未知的时间函数。</p>
+          <p>物理上，\(\partial f_k/\partial q\) 是约束阻碍运动的方向（约束流形的法向），\(\lambda_k\) 是反力的大小。\(n\) 个微分方程加 \(m\) 个代数方程构成<strong>微分代数方程（DAE）</strong>，位置层形式通常为指标 3。</p>
+        </div>
+      </div>
+      <div class="eq key"><span class="eq-label">(F1)</span>\[\frac{d}{dt}\!\left(\frac{\partial L}{\partial\dot q_i}\right)-\frac{\partial L}{\partial q_i}=Q_i^{(nc)}+\sum_{k=1}^{m}\lambda_k\frac{\partial f_k}{\partial q_i},\qquad f_k(q,t)=0,\quad i=1,\dots,n\]
+        <div class="eq-cap biling"><span class="en">Lagrange's equations of the first kind: \(n+m\) equations for \(q\) and \(\lambda\).</span><span class="zh">第一类拉格朗日方程：用 \(n+m\) 个方程解 \(q\) 与 \(\lambda\)。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(F2)</span>\[M(q)\ddot q+h(q,\dot q)=Q+A^{\mathsf T}(q)\,\lambda,\qquad A=\frac{\partial f}{\partial q},\qquad A\ddot q = \dot{\hat A}\]
+        <div class="eq-cap biling"><span class="en">Matrix form. The last equation is the twice-differentiated constraint, used to solve for \(\lambda\). In robotics \(A^{\mathsf T}\lambda\) is usually written \(J_c^{\mathsf T}\lambda\) for a contact Jacobian.</span><span class="zh">矩阵形式。最后一式为约束对时间求两次导，用于解出 \(\lambda\)。机器人学中接触雅可比情形常写作 \(J_c^{\mathsf T}\lambda\)。</span></div>
+      </div>
+      <div class="callout note"><div class="ct">Why bother? · 为何保留冗余坐标</div>
+        <p><span class="en">The price is a larger DAE; the reward is that <strong>constraint forces are outputs, not unknowns you must recover afterwards</strong>. If you need the normal force, the joint reaction torque, or the contact wrench (for force control, structural load checks, or friction cones), the first formulation gives it directly.</span></p>
+        <p><span class="zh">代价是更大的 DAE；回报是<strong>约束力直接作为结果输出</strong>，而不必事后再反求。若需要法向力、关节反力矩或接触力螺旋（力控、结构载荷校核、摩擦锥），第一类方程直接给出。</span></p>
+      </div>
+    </section>
+
+<section id="s7">
+      <div class="sec-head"><div class="num">07 / WORKED EXAMPLE</div><h2 class="h-en">Mass on an inclined plane: Lagrange's first formulation</h2><p class="h-cn">斜面滑块：第一类方程</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span>
+          <p>Use the redundant Cartesian pair \(q=(x,y)\) with \(x\) to the right (upslope) and \(y\) upward. The plane is \(y=x\tan\alpha\); written with a <em>unit</em> outward normal it is \(f(x,y)=y\cos\alpha-x\sin\alpha=0\), so \(\nabla f=(-\sin\alpha,\cos\alpha)\) and the multiplier is literally the normal force \(N\). The Lagrangian is \(L=\tfrac12 m(\dot x^2+\dot y^2)-mgy\), with \(Q^{(nc)}=0\).</p>
+          <p>Applying (F1) gives two equations. Differentiating the constraint twice gives the third. Solving for \(\lambda\) then yields both the motion and the reaction force.</p>
+        </div>
+        <div class="col zh"><span class="lang">中文</span>
+          <p>取冗余笛卡尔坐标 \(q=(x,y)\)：\(x\) 向右（上坡方向），\(y\) 竖直向上。斜面为 \(y=x\tan\alpha\)；用<em>单位</em>外法向写成 \(f(x,y)=y\cos\alpha-x\sin\alpha=0\)，于是 \(\nabla f=(-\sin\alpha,\cos\alpha)\)，乘子恰好就是法向力 \(N\)。拉格朗日量 \(L=\tfrac12 m(\dot x^2+\dot y^2)-mgy\)，且 \(Q^{(nc)}=0\)。</p>
+          <p>代入 (F1) 得两条方程；约束对时间求两次导给出第三条。先解出 \(\lambda\)，即可同时得到运动与反力。</p>
+        </div>
+      </div>
+      <div class="eq"><span class="eq-label">(I1)</span>\[m\ddot x=-\lambda\sin\alpha,\qquad m\ddot y=-mg+\lambda\cos\alpha,\qquad -\ddot x\sin\alpha+\ddot y\cos\alpha=0\]
+        <div class="eq-cap biling"><span class="en">Two dynamical equations plus the acceleration-level constraint.</span><span class="zh">两条动力学方程 + 加速度层约束。</span></div>
+      </div>
+      <div class="eq key"><span class="eq-label">(I2)</span>\[\frac{\lambda}{m}-g\cos\alpha=0\ \Longrightarrow\ \lambda=mg\cos\alpha=N\]
+        <div class="eq-cap biling"><span class="en">Because \(\nabla f\) has unit length, \(\lambda\) equals the physical normal force. With an unnormalised constraint such as \(f=y+x\tan\alpha\), the multiplier is rescaled (\(\lambda=mg\cos^2\alpha\)) while the motion is unchanged.</span><span class="zh">因 \(\nabla f\) 为单位向量，\(\lambda\) 直接等于真实法向力。若用未归一化的约束（如 \(f=y+x\tan\alpha\)），乘子会被重新缩放（\(\lambda=mg\cos^2\alpha\)），但运动不变。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(I3)</span>\[\ddot x=-g\sin\alpha\cos\alpha,\qquad \ddot y=-g\sin^2\alpha,\qquad \ddot s=-\frac{\ddot x}{\cos\alpha}=g\sin\alpha\]
+        <div class="eq-cap biling"><span class="en">\(s\) is the distance down the slope, so \(x=-s\cos\alpha\). Negative \(\ddot x\) means acceleration downslope.</span><span class="zh">\(s\) 为沿斜面下滑距离，故 \(x=-s\cos\alpha\)；\(\ddot x<0\) 表示加速度指向下坡。</span></div>
+      </div>
+      <div class="callout robot"><div class="ct">Robotics thread · 机器人线索</div>
+        <p><span class="en">This is exactly how a simulator computes contact wrenches: keep \(q\) redundant, solve \(\lambda\) together with \(\ddot q\), and check \(\lambda\ge 0\) for unilateral contacts. The same \(A^{\mathsf T}\lambda\) term appears in closed-chain manipulators and in constrained / force-controlled motion.</span></p>
+        <p><span class="zh">仿真器计算接触力螺旋正是如此：保留冗余 \(q\)，把 \(\lambda\) 与 \(\ddot q\) 一起求解，并对单边接触检查 \(\lambda\ge0\)。同样的 \(A^{\mathsf T}\lambda\) 项也出现在闭链机械臂与约束/力控运动中。</span></p>
+      </div>
+    </section>
+
+<section id="s8">
+      <div class="sec-head"><div class="num">08 / SECOND KIND</div><h2 class="h-en">Lagrange equations: second formulation</h2><p class="h-cn">第二类拉格朗日方程（最小坐标）</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span>
+          <p>If the constraints are holonomic and ideal, we can choose \(d\) <strong>independent</strong> generalised coordinates \(q\in\mathbb R^d\). Constraint forces then do no virtual work and drop out of d'Alembert's principle. Splitting applied forces into conservative ones (absorbed into \(V\)) and non-conservative ones (\(Q_j^{(nc)}\)) gives the familiar Euler–Lagrange equations:</p>
+          <p>Viscous damping can be included either in \(Q_j^{(nc)}\) or, more elegantly, through the Rayleigh dissipation function \(\mathcal D(\dot q)\) with \(Q_j^{(d)}=-\partial\mathcal D/\partial\dot q_j\). Note that a force must never be counted both in \(V\) and in \(Q\) — a classic double-counting error.</p>
+          <p>The result is \(d\) second-order ODEs in the minimal coordinates: the smallest possible system, with no algebraic constraints and no unknown reactions. Its form is <strong>invariant under any change of coordinates</strong>, which is why joint-space dynamics of a robot can be written directly.</p>
+        </div>
+        <div class="col zh"><span class="lang">中文</span>
+          <p>当约束完整且理想时，可选 \(d\) 个<strong>独立</strong>广义坐标 \(q\in\mathbb R^d\)。约束力虚功为零，于是从达朗贝尔原理中消失。把外力分为保守力（并入 \(V\)）与非保守力（\(Q_j^{(nc)}\)），即得熟知的欧拉-拉格朗日方程：</p>
+          <p>黏性阻尼既可以放进 \(Q_j^{(nc)}\)，也可以更优雅地用瑞利耗散函数 \(\mathcal D(\dot q)\) 表示：\(Q_j^{(d)}=-\partial\mathcal D/\partial\dot q_j\)。注意同一个力不能既进 \(V\) 又进 \(Q\)——这是典型的重复计入错误。</p>
+          <p>结果是 \(d\) 个关于最小坐标的二阶 ODE：规模最小，无代数约束、无未知反力。且方程形式在<strong>任意坐标变换下保持不变</strong>，这正是机器人关节空间动力学可直接书写的原因。</p>
+        </div>
+      </div>
+      <div class="eq key"><span class="eq-label">(S1)</span>\[\frac{d}{dt}\!\left(\frac{\partial L}{\partial\dot q_j}\right)-\frac{\partial L}{\partial q_j}=Q_j^{(nc)},\qquad L=T-V,\qquad j=1,\dots,d\]
+        <div class="eq-cap biling"><span class="en">If all applied forces are conservative, \(Q_j^{(nc)}=0\).</span><span class="zh">若所有外力均为保守力，则 \(Q_j^{(nc)}=0\)。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(S2)</span>\[\frac{d}{dt}\!\left(\frac{\partial L}{\partial\dot q_j}\right)-\frac{\partial L}{\partial q_j}+\frac{\partial\mathcal D}{\partial\dot q_j}=Q_j^{(act)},\qquad \mathcal D=\tfrac12\sum_j c_j\dot q_j^2\]
+        <div class="eq-cap biling"><span class="en">Including linear viscous damping through Rayleigh's dissipation function.</span><span class="zh">用瑞利耗散函数纳入线性黏性阻尼。</span></div>
+      </div>
+      <ol class="steps">
+        <li><b>Choose coordinates</b><span class="cn">选坐标：取 \(d\) 个独立广义坐标（关节角 / 位移）。</span></li>
+        <li><b>Write kinematics</b><span class="cn">写运动学：\(\mathbf r_i(q,t)\) 与惯性系速度 \(\dot{\mathbf r}_i\)。</span></li>
+        <li><b>Form energies</b><span class="cn">构造能量：\(T\)（含平动与转动）、\(V\)（重力与弹性）、\(L=T-V\)。</span></li>
+        <li><b>Find generalised forces</b><span class="cn">求广义力：\(Q=J^{\mathsf T}F\)、关节力矩 \(\tau\)、阻尼 \(-\partial\mathcal D/\partial\dot q\)。</span></li>
+        <li><b>Differentiate</b><span class="cn">求偏导：\(\partial L/\partial\dot q_j\)、\(d/dt(\cdot)\)、\(\partial L/\partial q_j\)。</span></li>
+        <li><b>Assemble</b><span class="cn">组装：每个 \(j\) 一条方程，整理成矩阵形式交给控制或仿真。</span></li>
+      </ol>
+      <div class="callout warn"><div class="ct">Limitations · 局限</div>
+        <p><span class="en">Requires holonomic constraints, ideal (workless) reactions, and a coordinate chart that is valid everywhere (singularities of Euler angles, \(S^1\) topology). Nonholonomic rolling constraints need multipliers, Maggi's equations, or Boltzmann–Hamel equations. Also, the hidden constraint forces must be recovered separately if needed.</span></p>
+        <p><span class="zh">要求约束完整、反力理想（不做功）、且坐标图处处有效（欧拉角奇异、\(S^1\) 拓扑）。非完整滚动约束需乘子法、Maggi 方程或 Boltzmann–Hamel 方程。此外，被隐藏的约束力若需要，得另行反求。</span></p>
+      </div>
+    </section>
+
+<section id="s9">
+      <div class="sec-head"><div class="num">09 / WORKED EXAMPLE</div><h2 class="h-en">Mass on an inclined plane: Lagrange's second formulation</h2><p class="h-cn">斜面滑块：第二类方程</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span>
+          <p>With \(q=s\) (distance down the slope) we already have \(L=\tfrac12 m\dot s^2+mg s\sin\alpha\). There is exactly one coordinate, hence one Euler–Lagrange equation, and no multipliers or unknown reactions anywhere.</p>
+          <p>Compute the two derivatives and substitute. The result is the classic result \(\ddot s=g\sin\alpha\), obtained without ever drawing a normal force. Adding Coulomb friction with coefficient \(\mu\) would replace \(Q^{(nc)}\) by \(-\mu mg\cos\alpha\,\operatorname{sgn}(\dot s)\).</p>
+        </div>
+        <div class="col zh"><span class="lang">中文</span>
+          <p>取 \(q=s\)（沿斜面下滑距离），已有 \(L=\tfrac12 m\dot s^2+mg s\sin\alpha\)。只有一个坐标，故只有一条欧拉-拉格朗日方程，全程不出现乘子与未知反力。</p>
+          <p>求出两个偏导并代入，即得经典结论 \(\ddot s=g\sin\alpha\)，全程无需画法向力。若加入库仑摩擦（系数 \(\mu\)），只需令 \(Q^{(nc)}=-\mu mg\cos\alpha\,\operatorname{sgn}(\dot s)\)。</p>
+        </div>
+      </div>
+      <div class="eq"><span class="eq-label">(J1)</span>\[\frac{\partial L}{\partial\dot s}=m\dot s\ \Rightarrow\ \frac{d}{dt}\frac{\partial L}{\partial\dot s}=m\ddot s,\qquad \frac{\partial L}{\partial s}=mg\sin\alpha,\qquad Q^{(nc)}=0\]
+        <div class="eq-cap biling"><span class="en">Two derivatives, one substitution.</span><span class="zh">两次求导，一次代入。</span></div>
+      </div>
+      <div class="eq key"><span class="eq-label">(J2)</span>\[m\ddot s-mg\sin\alpha=0\quad\Longrightarrow\quad \boxed{\ \ddot s=g\sin\alpha\ }\]
+        <div class="eq-cap biling"><span class="en">Same motion as (I3), but with no information about \(N\). To obtain \(N=mg\cos\alpha\) you must go back to the first formulation (or to Newton's law).</span><span class="zh">与 (I3) 相同的运动，但不提供 \(N\) 的任何信息。要求 \(N=mg\cos\alpha\)，须回到第一类方程（或牛顿定律）。</span></div>
+      </div>
+      <div class="callout note"><div class="ct">What each formulation buys you · 各自换来什么</div>
+        <p><span class="en">First kind: motion <em>and</em> reaction forces, at the cost of a DAE. Second kind: motion only, at the cost of losing the reactions, at the benefit of \(d\) ODEs and no algebraic constraints.</span></p>
+        <p><span class="zh">第一类：得到运动<em>与</em>反力，代价是 DAE；第二类：只得到运动，代价是丢失反力，收益是 \(d\) 个 ODE、无代数约束。</span></p>
+      </div>
+    </section>
+
+<section id="s10">
+      <div class="sec-head"><div class="num">10 / THIRD KIND</div><h2 class="h-en">Lagrange equations: Lagrange's third formulation</h2><p class="h-cn">第三类拉格朗日方程（矩阵 / Christoffel 形式）</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span>
+          <p>For a <em>natural</em> mechanical system (kinetic energy quadratic in velocities, potential independent of velocities), \(T\) can always be written as \(T=\tfrac12\dot q^{\mathsf T}M(q)\dot q\) with \(M(q)\) the <strong>inertia / mass matrix</strong>. Expanding the second-kind equations and collecting terms by \(\ddot q\) and \(\dot q\dot q\) gives the structured form that robotics actually uses:</p>
+          <p>Here \(c_{ijk}\) are the <strong>Christoffel symbols of the first kind</strong>, built only from derivatives of \(M\); \(C(q,\dot q)\dot q\) collects centrifugal and Coriolis terms; \(g(q)=\nabla_q V\) is the gravity vector; \(\tau\) collects actuator generalised forces. This is not a new physical law — it is the second-kind equations reorganised to expose structure.</p>
+          <p>Three properties make it indispensable in control: \(M=M^{\mathsf T}>0\); with the Christoffel choice of \(C\), \(\dot M-2C\) is skew-symmetric, so \(\dot q^{\mathsf T}(\dot M-2C)\dot q=0\) (Coriolis forces do no work → passivity → Lyapunov-based control proofs); and the equations are <strong>linear in the inertial parameters</strong>, \(M\ddot q+C\dot q+g=Y(q,\dot q,\ddot q)\,\pi\), which enables least-squares identification and adaptive control.</p>
+        </div>
+        <div class="col zh"><span class="lang">中文</span>
+          <p>对<em>自然</em>力学系统（动能为速度的二次型、势能与速度无关），总可写成 \(T=\tfrac12\dot q^{\mathsf T}M(q)\dot q\)，其中 \(M(q)\) 为<strong>惯性（质量）矩阵</strong>。把第二类方程展开、按 \(\ddot q\) 与 \(\dot q\dot q\) 归并，即得到机器人学真正使用的结构化形式：</p>
+          <p>其中 \(c_{ijk}\) 是<strong>第一类 Christoffel 符号</strong>，仅由 \(M\) 的偏导构成；\(C(q,\dot q)\dot q\) 汇总离心项与科氏项；\(g(q)=\nabla_q V\) 为重力向量；\(\tau\) 汇总关节驱动广义力。这不是新的物理定律，只是把第二类方程重新组织以暴露结构。</p>
+          <p>三条性质使其对控制不可或缺：\(M=M^{\mathsf T}>0\)；按 Christoffel 方式选取 \(C\) 时 \(\dot M-2C\) 斜对称，故 \(\dot q^{\mathsf T}(\dot M-2C)\dot q=0\)（科氏力不做功 → 无源性 → 基于 Lyapunov 的控制证明）；且方程对<strong>惯性参数线性</strong>：\(M\ddot q+C\dot q+g=Y(q,\dot q,\ddot q)\pi\)，支撑最小二乘辨识与自适应控制。</p>
+        </div>
+      </div>
+      <div class="eq key"><span class="eq-label">(T1)</span>\[\boxed{\ M(q)\ddot q+C(q,\dot q)\dot q+g(q)=\tau\ }\]
+        <div class="eq-cap biling"><span class="en">The standard manipulator / robot dynamics equation.</span><span class="zh">机器人（机械臂）标准动力学方程。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(T2)</span>\[T=\tfrac12\dot q^{\mathsf T}M(q)\dot q,\quad M_{ij}=\sum_k m_k\frac{\partial\mathbf r_k}{\partial q_i}\!\cdot\!\frac{\partial\mathbf r_k}{\partial q_j}+\text{(rotational inertia terms)}\]
+        <div class="eq-cap biling"><span class="en">The mass matrix can be read directly from kinetic energy; for a rigid body add \(\omega^{\mathsf T}I\,\omega\) terms via the rotational Jacobian.</span><span class="zh">质量矩阵可直接由动能读出；刚体需通过转动雅可比补充 \(\omega^{\mathsf T}I\omega\) 项。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(T3)</span>\[c_{ijk}=\tfrac12\!\left(\frac{\partial M_{ij}}{\partial q_k}+\frac{\partial M_{ik}}{\partial q_j}-\frac{\partial M_{jk}}{\partial q_i}\right),\qquad C_{ij}=\sum_k c_{ijk}\dot q_k,\qquad g=\frac{\partial V}{\partial q}\]
+        <div class="eq-cap biling"><span class="en">Christoffel symbols of the first kind; note \(c_{ijk}=c_{ikj}\).</span><span class="zh">第一类 Christoffel 符号；注意 \(c_{ijk}=c_{ikj}\)。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(T4)</span>\[\underbrace{M=M^{\mathsf T}>0}_{\text{inertia}},\qquad \underbrace{\dot M-2C\ \text{skew-symmetric}}_{\text{passivity}},\qquad \underbrace{M\ddot q+C\dot q+g=Y\pi}_{\text{parameter linearity}}\]
+        <div class="eq-cap biling"><span class="en">Structural properties used by computed-torque, PD + gravity compensation, passivity-based and adaptive controllers.</span><span class="zh">计算力矩控制、PD + 重力补偿、无源控制与自适应控制所依赖的结构性质。</span></div>
+      </div>
+      <div class="callout note"><div class="ct">Equivalent projection view · 等价的投影视角</div>
+        <p><span class="en">Contracting Newton's equations with the Jacobian gives \(J^{\mathsf T}(M_r\ddot r-F)=0\): d'Alembert's principle in matrix form, projecting the dynamics onto the admissible tangent space. For redundant coordinates this is the same as eliminating \(A^{\mathsf T}\lambda\); for minimal coordinates it is the same as \(M\ddot q+C\dot q+g=\tau\).</span></p>
+        <p><span class="zh">用雅可比转置收缩牛顿方程得 \(J^{\mathsf T}(M_r\ddot r-F)=0\)：这是矩阵形式的达朗贝尔原理，把动力学投影到允许运动的切空间。冗余坐标下等价于消去 \(A^{\mathsf T}\lambda\)；最小坐标下等价于 \(M\ddot q+C\dot q+g=\tau\)。</span></p>
+      </div>
+      <div class="callout robot"><div class="ct">Robotics thread · 机器人线索</div>
+        <p><span class="en">Computed-torque control is literally (T1) inverted: \(\tau=M(q)\big[\ddot q_d+K_d(\dot q_d-\dot q)+K_p(q_d-q)\big]+C\dot q+g\). Gravity compensation \(\tau=K_p(q_d-q)-K_d\dot q+\hat g(q)\) relies on \(g=\partial V/\partial q\) being a gradient. Libraries such as Pinocchio, RBDL and KDL compute \(M\), \(C\dot q\), \(g\) with recursive \(O(n)\) algorithms even though the equations are written in this Lagrange form.</span></p>
+        <p><span class="zh">计算力矩控制就是把 (T1) 反解：\(\tau=M(q)[\ddot q_d+K_d(\dot q_d-\dot q)+K_p(q_d-q)]+C\dot q+g\)。重力补偿 \(\tau=K_p(q_d-q)-K_d\dot q+\hat g(q)\) 依赖 \(g=\partial V/\partial q\) 是梯度这一事实。Pinocchio、RBDL、KDL 等库虽用 \(O(n)\) 递推算法计算 \(M\)、\(C\dot q\)、\(g\)，但方程仍写成这种拉格朗日形式。</span></p>
+      </div>
+    </section>
+
+<section id="s11">
+      <div class="sec-head"><div class="num">11 / WORKED EXAMPLE</div><h2 class="h-en">Mass on an inclined plane: Lagrange's third formulation</h2><p class="h-cn">斜面滑块：第三类方程</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span>
+          <p>With \(q=s\), \(T=\tfrac12 m\dot s^2\) gives the one-by-one constant mass matrix \(M=[m]\), and \(V=-mg s\sin\alpha\) gives \(g=\partial V/\partial s=-mg\sin\alpha\). Because \(M\) is <strong>constant</strong>, all its derivatives vanish, every Christoffel symbol is zero, and \(C=0\): a single-DOF linear inertia produces no Coriolis or centrifugal terms. There is no actuator, so \(\tau=0\).</p>
+          <p>(T1) becomes \(m\ddot s-mg\sin\alpha=0\), i.e. \(\ddot s=g\sin\alpha\) — the same result as (I3) and (J2), now expressed in the control-ready \(M,C,g,\tau\) language.</p>
+          <p>Using \(q=x\) (horizontal, upslope) instead gives \(M=[m\sec^2\alpha]\) (still constant → \(C=0\)) and \(g=\partial V/\partial x=mg\tan\alpha\), so \(m\sec^2\alpha\,\ddot x+mg\tan\alpha=0\Rightarrow\ddot x=-g\sin\alpha\cos\alpha\). The mass matrix depends on the coordinate choice, but the physics does not.</p>
+        </div>
+        <div class="col zh"><span class="lang">中文</span>
+          <p>取 \(q=s\)，由 \(T=\tfrac12 m\dot s^2\) 得 1×1 常数质量矩阵 \(M=[m]\)；由 \(V=-mg s\sin\alpha\) 得 \(g=\partial V/\partial s=-mg\sin\alpha\)。由于 \(M\) <strong>为常数</strong>，其全部偏导为零，所有 Christoffel 符号消失，故 \(C=0\)：单自由度线性惯量不产生科氏/离心项。无驱动，\(\tau=0\)。</p>
+          <p>(T1) 化为 \(m\ddot s-mg\sin\alpha=0\)，即 \(\ddot s=g\sin\alpha\)——与 (I3)、(J2) 相同，只是改用 \(M,C,g,\tau\) 这套面向控制语言来表达。</p>
+          <p>若改用 \(q=x\)（水平、上坡方向），则 \(M=[m\sec^2\alpha]\)（仍为常数 → \(C=0\)），\(g=\partial V/\partial x=mg\tan\alpha\)，于是 \(m\sec^2\alpha\,\ddot x+mg\tan\alpha=0\Rightarrow\ddot x=-g\sin\alpha\cos\alpha\)。质量矩阵随坐标选择而变，物理不变。</p>
+        </div>
+      </div>
+      <div class="eq key"><span class="eq-label">(K1)</span>\[M=[m],\qquad C=0,\qquad g(q)=[-mg\sin\alpha],\qquad \tau=0\]
+        <div class="eq-cap biling"><span class="en">Reading \(M,C,g,\tau\) off the incline.</span><span class="zh">从斜面问题读出 \(M,C,g,\tau\)。</span></div>
+      </div>
+      <div class="eq"><span class="eq-label">(K2)</span>\[M\ddot q+C\dot q+g=\tau\ \Longrightarrow\ m\ddot s-mg\sin\alpha=0\ \Longrightarrow\ \ddot s=g\sin\alpha\]
+        <div class="eq-cap biling"><span class="en">Third result, identical physics, control-ready packaging.</span><span class="zh">第三个结果：物理相同，包装面向控制。</span></div>
+      </div>
+      <div class="callout warn"><div class="ct">Subtle point · 易错点</div>
+        <p><span class="en">\(C=0\) here is a consequence of <em>constant</em> \(M\), not of having only one degree of freedom. A 2-link arm has \(M(q)\) with \(\cos q_2\) terms, so its Christoffel symbols and \(C\dot q\) are non-zero even with only two coordinates.</span></p>
+        <p><span class="zh">此处 \(C=0\) 源于 \(M\) <em>为常数</em>，而非「只有一个自由度」。二连杆机械臂的 \(M(q)\) 含 \(\cos q_2\) 项，即便只有两个坐标，Christoffel 符号与 \(C\dot q\) 也不为零。</span></p>
+      </div>
+    </section>
+
+<section id="lab">
+      <div class="sec-head"><div class="num">LAB / VERIFICATION</div><h2 class="h-en">Interactive verification: one system, three answers</h2><p class="h-cn">交互验证：同一个系统，三种答案</p><div class="rule"></div></div>
+      <p class="biling"><span class="en">Adjust the slope angle, mass and damping; the animation integrates \(\ddot s = g\sin\alpha-(c/m)\dot s\). The readouts show that all three formulations agree on the motion, while only the first one delivers the normal force and only the third one delivers \(M\), \(C\) and \(g\).</span><span class="zh">调节倾角、质量与阻尼；动画对 \(\ddot s = g\sin\alpha-(c/m)\dot s\) 数值积分。读数显示三种表述对运动给出同一答案，但只有第一类给出法向力，只有第三类给出 \(M\)、\(C\)、\(g\)。</span></p>
+      <div class="lab">
+        <div class="lab-title">Incline lab · 斜面实验台</div>
+        <div class="lab-sub">1st: λ = mg cosα &nbsp;|&nbsp; 2nd: m s̈ = mg sinα &nbsp;|&nbsp; 3rd: M s̈ + C ṡ + g = τ</div>
+        <div class="lab-grid">
+          <div><canvas id="incline-canvas" width="560" height="300"></canvas>
+            <div class="controls">
+              <div class="ctrl"><label><span>α · slope angle 倾角</span><span id="lab-alpha-v">30°</span></label><input type="range" id="lab-alpha" min="5" max="60" step="1" value="30"></div>
+              <div class="ctrl"><label><span>m · mass 质量 (kg)</span><span>0.5 – 5</span></label><input type="range" id="lab-mass" min="0.5" max="5" step="0.1" value="1"></div>
+              <div class="ctrl"><label><span>c · viscous damping 阻尼 (N·s/m)</span><span>0 – 4</span></label><input type="range" id="lab-damp" min="0" max="4" step="0.1" value="0"></div>
+            </div>
+          </div>
+          <div>
+            <div class="readout">
+              <div><span>All three: s̈(0) = g sinα</span><b id="lab-a">4.91 m/s²</b></div>
+              <div><span>1st kind: λ = N = mg cosα</span><b id="lab-n">8.50 N</b></div>
+              <div><span>3rd kind: M = [m]</span><b id="lab-m">[1.00]</b></div>
+              <div><span>3rd kind: C = 0, g_q =</span><b id="lab-g">−4.91</b></div>
+              <div><span>Time t</span><b id="lab-t">0.00 s</b></div>
+              <div><span>Distance s</span><b id="lab-s">0.00 m</b></div>
+            </div>
+            <button class="icon-btn" id="lab-reset" style="margin-top:12px">↺ Reset / 重置</button>
+            <p class="lab-note biling"><span class="en">With damping \(c&gt;0\), \(\mathcal D=\tfrac12 c\dot s^2\) adds \(c\dot s\) to the left-hand side; the multiplier result \(\lambda=mg\cos\alpha\) is unchanged because damping acts tangentially.</span><span class="zh">当 \(c&gt;0\) 时，瑞利耗散函数 \(\mathcal D=\tfrac12 c\dot s^2\) 在方程左端补上 \(c\dot s\)；由于阻尼沿切向，乘子结果 \(\lambda=mg\cos\alpha\) 不变。</span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+<section id="compare">
+      <div class="sec-head"><div class="num">02 / SUMMARY</div><h2 class="h-en">Comparison of the three formulations</h2><p class="h-cn">三类表述对照</p><div class="rule"></div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Aspect</th><th>First kind 第一类</th><th>Second kind 第二类</th><th>Third kind 第三类</th></tr></thead>
+        <tbody>
+          <tr><td>Coordinates</td><td>Redundant \(q\in\mathbb R^n\), \(n&gt;d\)<br>冗余坐标</td><td>Minimal \(q\in\mathbb R^d\)<br>最小坐标</td><td>Minimal \(q\in\mathbb R^d\)<br>最小坐标</td></tr>
+          <tr><td>Core equation</td><td>EL + \(\sum\lambda_k\partial f_k/\partial q\)<br>含乘子</td><td>\(\frac{d}{dt}\frac{\partial L}{\partial\dot q_j}-\frac{\partial L}{\partial q_j}=Q_j\)<br>欧拉-拉格朗日</td><td>\(M\ddot q+C\dot q+g=\tau\)<br>标准动力学式</td></tr>
+          <tr><td>Equation type</td><td>DAE (n + m equations)<br>微分代数方程</td><td>d second-order ODEs<br>d 个二阶 ODE</td><td>d second-order ODEs, factorised<br>d 个二阶 ODE，已分解</td></tr>
+          <tr><td>Constraint forces</td><td>Yes, \(\lambda\) is an output<br>直接给出</td><td>No, eliminated<br>被消去</td><td>No, eliminated<br>被消去</td></tr>
+          <tr><td>Incline result</td><td>\(\ddot s=g\sin\alpha\), \(\lambda=mg\cos\alpha\)</td><td>\(\ddot s=g\sin\alpha\)</td><td>\(M=[m],C=0,g_q=-mg\sin\alpha\Rightarrow\ddot s=g\sin\alpha\)</td></tr>
+          <tr><td>Exposed structure</td><td>Reaction directions \(\nabla f\)<br>约束法向</td><td>Energy derivatives<br>能量导数</td><td>\(M&gt;0\), \(\dot M-2C\) skew, \(Y\pi\)<br>无源性、参数线性</td></tr>
+          <tr><td>Robotics use</td><td>Contact, closed chains, constraint wrenches<br>接触、闭链、力控</td><td>Symbolic derivation of EoM<br>符号推导运动方程</td><td>Control design, identification, simulation<br>控制、辨识、仿真</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+<section id="s12">
+      <div class="sec-head"><div class="num">12 / ADVANTAGES</div><h2 class="h-en">Advantages of the Lagrangian formulation</h2><p class="h-cn">拉格朗日表述的优势</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span><p>The following six advantages are the standard arguments, each stated with the mechanism that produces it.</p></div>
+        <div class="col zh"><span class="lang">中文</span><p>以下六条是标准论点，每条都说明其成立的机制。</p></div>
+      </div>
+
+      <div class="card-grid">
+        <div class="card"><h3>1 · Scalar, not vector</h3><p class="cn">标量而非矢量</p><p class="biling"><span class="en">Only two scalar functions \(T(q,\dot q)\) and \(V(q)\) are needed, instead of force and moment balances for every body. No free-body diagrams, no tracking of internal forces through the kinematic chain.</span><span class="zh">只需两个标量函数 \(T(q,\dot q)\) 与 \(V(q)\)，不必为每个刚体列力与力矩平衡；无需受力图、无需沿运动链追踪内力。</span></p></div>
+        <div class="card"><h3>2 · Constraint forces vanish</h3><p class="cn">约束力自动消失</p><p class="biling"><span class="en">Ideal constraint reactions do zero virtual work, so d'Alembert's principle removes them. A 6-DOF arm yields 6 equations instead of 6 equations plus an unknown wrench at every joint.</span><span class="zh">理想约束反力虚功为零，达朗贝尔原理直接将其消去。六自由度机械臂得到 6 个方程，而不是「6 个方程 + 每个关节一个未知力螺旋」。</span></p></div>
+        <div class="card"><h3>3 · Coordinate covariance</h3><p class="cn">坐标协变性</p><p class="biling"><span class="en">The Euler–Lagrange form is invariant under any (even time-dependent) change of coordinates \(q\mapsto Q(q,t)\). Equations can be written directly in joint space, in Cartesian task coordinates, or in any convenient parametrisation.</span><span class="zh">欧拉-拉格朗日方程的形式在任意（甚至含时）坐标变换 \(q\mapsto Q(q,t)\) 下不变。可直接在关节空间、笛卡尔任务空间或任何方便的参数化下写方程。</span></p></div>
+        <div class="card"><h3>4 · Algorithmic recipe</h3><p class="cn">流程化、可自动化</p><p class="biling"><span class="en">Choose \(q\), write \(\mathbf r_i(q)\), form \(T,V,L\), differentiate, assemble. The same six steps work for 1 DOF or 20 DOF and are friendly to computer algebra (SymPy, symbolic code generation).</span><span class="zh">选 \(q\) → 写 \(\mathbf r_i(q)\) → 构造 \(T,V,L\) → 求偏导 → 组装。同样六步对 1 自由度与 20 自由度都成立，且适合符号计算（SymPy、符号代码生成）。</span></p></div>
+        <div class="card"><h3>5 · Minimal ODE system</h3><p class="cn">最小规模的 ODE</p><p class="biling"><span class="en">With minimal coordinates, exactly \(d\) second-order ODEs, no algebraic constraints and no DAE index issues. Cyclic coordinates immediately give conserved momenta (Noether's theorem) and energy integrals for analysis.</span><span class="zh">最小坐标下恰好 \(d\) 个二阶 ODE，无代数约束、无 DAE 指标问题。循环坐标立即给出守恒动量（Noether 定理）与能量积分，便于分析。</span></p></div>
+        <div class="card"><h3>6 · Control-ready structure</h3><p class="cn">面向控制的结构</p><p class="biling"><span class="en">The third formulation exposes \(M=M^{\mathsf T}&gt;0\), skew-symmetry of \(\dot M-2C\) (passivity) and linearity in inertial parameters \(Y\pi\). These are precisely the ingredients of computed-torque, adaptive, passivity-based and optimal control.</span><span class="zh">第三类方程暴露 \(M=M^{\mathsf T}&gt;0\)、\(\dot M-2C\) 斜对称（无源性）与惯性参数线性 \(Y\pi\)。这正是计算力矩、自适应、无源与最优控制所需的全部要素。</span></p></div>
+      </div>
+
+      <div class="eq key"><span class="eq-label">(A1)</span>\[\underbrace{\text{choose }q,\ T,\ V,\ L}_{\text{modelling}}\ \longrightarrow\ \underbrace{\frac{d}{dt}\frac{\partial L}{\partial\dot q_j}-\frac{\partial L}{\partial q_j}=Q_j}_{\text{equations of motion}}\ \longrightarrow\ \underbrace{M\ddot q+C\dot q+g=\tau}_{\text{control design}}\]
+        <div class="eq-cap biling"><span class="en">The whole tutorial in one line: from the outline's foundations to the robot's controller.</span><span class="zh">整篇教程浓缩为一行：从大纲的基础概念走到机器人控制器。</span></div>
+      </div>
+      <div class="callout robot"><div class="ct">Robotics thread · 机器人线索</div>
+        <p><span class="en">A Lagrangian model is also the natural starting point for <em>underactuation</em> analysis (the cart–pole of Chapter 01 has 2 DOF but 1 input), for energy-based swing-up control, for trajectory optimisation (\(\tau\) as the control input and the dynamics as constraints), and for system identification of masses, centres of mass and inertia tensors.</span></p>
+        <p><span class="zh">拉格朗日模型也是分析<em>欠驱动</em>的自然起点（第 01 章的小车-摆有 2 个自由度但只有 1 个输入）、基于能量的摆起控制、轨迹优化（以 \(\tau\) 为控制输入、动力学为约束），以及质量/质心/惯量张量辨识的出发点。</span></p>
+      </div>
+    </section>
+
+<section id="limits">
+      <div class="sec-head"><div class="num">12b / CAVEATS</div><h2 class="h-en">Limitations &amp; honest trade-offs</h2><p class="h-cn">局限与权衡</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span>
+          <p><strong>Computational cost.</strong> A naive symbolic Euler–Lagrange derivation scales as \(O(n^4)\), and numerical evaluation of the closed form as \(O(n^3)\), whereas the recursive Newton–Euler algorithm (RNEA) computes inverse dynamics in \(O(n)\). Real-time controllers therefore usually run RNEA even though the model is <em>written</em> in Lagrange form.</p>
+          <p><strong>Hidden reactions.</strong> Eliminating constraint forces is a blessing for derivation and a curse when you need joint loads, contact wrenches, or friction cones — then you must go back to the first formulation (multipliers) or compute reactions from \(\ddot q\) afterwards.</p>
+          <p><strong>Modelling assumptions.</strong> Holonomic ideal constraints are assumed; real joints have friction, compliance and backlash, contacts are unilateral, and wheels roll without slipping (nonholonomic). Each requires extra terms, multipliers, or a different formalism (Maggi / Boltzmann–Hamel / Kane). Closed kinematic chains also force redundant coordinates back into the picture. Finally, energy-only reasoning gives less physical intuition about internal forces.</p>
+        </div>
+        <div class="col zh"><span class="lang">中文</span>
+          <p><strong>计算代价。</strong>朴素的符号欧拉-拉格朗日推导复杂度为 \(O(n^4)\)，闭式数值计算约 \(O(n^3)\)；而递推牛顿-欧拉法（RNEA）做逆动力学仅 \(O(n)\)。因此实时控制器内部通常跑 RNEA，尽管模型<em>写成</em>拉格朗日形式。</p>
+          <p><strong>反力被隐藏。</strong>消去约束力对推导是好事，但当需要关节载荷、接触力螺旋或摩擦锥时就是坏事——此时得回到第一类方程（乘子法），或由 \(\ddot q\) 事后反求反力。</p>
+          <p><strong>建模假设。</strong>前提是完整、理想约束；真实关节有摩擦、柔性与回差，接触是单边的，车轮无滑动滚动属于非完整约束。每种情况都要补项、加乘子或换形式（Maggi / Boltzmann–Hamel / Kane）。闭链机构也会把冗余坐标重新请回来。此外，纯能量推理对内部受力的物理直觉较弱。</p>
+        </div>
+      </div>
+    </section>
+
+<section id="comparison">
+      <div class="sec-head"><div class="num">12c / COMPARISON</div><h2 class="h-en">Newton–Euler vs Lagrange</h2><p class="h-cn">牛顿-欧拉法与拉格朗日法对照</p><div class="rule"></div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Aspect</th><th>Newton–Euler</th><th>Lagrange (2nd / 3rd kind)</th><th>中文说明</th></tr></thead>
+        <tbody>
+          <tr><td>Primitive</td><td>Forces, moments, momenta (vectors)</td><td>Energies \(T,V\) (scalars)</td><td>矢量量 vs 标量量</td></tr>
+          <tr><td>Constraint forces</td><td>Explicit, one per joint</td><td>Eliminated (or via λ in 1st kind)</td><td>约束反力显式 vs 消去/乘子</td></tr>
+          <tr><td>Equation form</td><td>Recursive, numeric, \(O(n)\)</td><td>Closed-form symbolic, \(O(n^3)\)–\(O(n^4)\)</td><td>递推数值 vs 闭式符号</td></tr>
+          <tr><td>Best use</td><td>Real-time inverse/forward dynamics in code</td><td>Derivation, analysis, control proofs, identification</td><td>实时计算 vs 推导与控制</td></tr>
+          <tr><td>Structure exposed</td><td>Weak (terms mixed)</td><td>\(M,C,g\), passivity, \(Y\pi\)</td><td>结构化性质</td></tr>
+          <tr><td>Physical insight</td><td>Strong (free-body diagrams)</td><td>Weak on internal forces</td><td>受力直觉 vs 能量直觉</td></tr>
+          <tr><td>Practical workflow</td><td colspan="2">Derive with Lagrange, evaluate with Newton–Euler; use multipliers whenever reaction forces matter</td><td>纸上拉格朗日、代码里牛顿-欧拉；需要反力时用乘子</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+<section id="pipeline">
+      <div class="sec-head"><div class="num">12d / APPLICATION</div><h2 class="h-en">From physics to controller</h2><p class="h-cn">从物理到控制器</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span>
+          <p>For the cart–pole of Chapter 01 the third formulation gives \(M(q)=\begin{bmatrix}M+m & m\ell\cos\theta\\ m\ell\cos\theta & m\ell^2\end{bmatrix}\) and \(g(q)=[0,\,-mg\ell\sin\theta]^{\mathsf T}\). Since \(M\) depends on \(\theta\), its Christoffel symbols are non-zero and a velocity-product term appears — this is the coupling a controller must compensate.</p>
+          <p>Typical model-based laws built on this structure: computed torque (feedback linearisation), PD plus gravity compensation, passivity-based control, adaptive control using the regressor \(Y\pi\), and optimal/trajectory control via Euler–Lagrange equations of the calculus of variations.</p>
+        </div>
+        <div class="col zh"><span class="lang">中文</span>
+          <p>对第 01 章的小车-摆，第三类方程给出 \(M(q)=\begin{bmatrix}M+m & m\ell\cos\theta\\ m\ell\cos\theta & m\ell^2\end{bmatrix}\) 与 \(g(q)=[0,-mg\ell\sin\theta]^{\mathsf T}\)。由于 \(M\) 依赖 \(\theta\)，Christoffel 符号非零，会出现速度二次项——这正是控制器必须补偿的耦合。</p>
+          <p>基于该结构的典型基于模型的控制律：计算力矩（反馈线性化）、PD + 重力补偿、无源控制、用回归矩阵 \(Y\pi\) 的自适应控制，以及经变分法欧拉-拉格朗日方程得到的最优/轨迹控制。</p>
+        </div>
+      </div>
+      <div class="eq"><span class="eq-label">(W1)</span>\[\tau=M(q)\big[\ddot q_d+K_d(\dot q_d-\dot q)+K_p(q_d-q)\big]+C(q,\dot q)\dot q+g(q)\]
+        <div class="eq-cap biling"><span class="en">Computed-torque control: the dynamic model cancels the nonlinearities, leaving a linear error system.</span><span class="zh">计算力矩控制：用动力学模型抵消非线性，留下线性误差系统。</span></div>
+      </div>
+      <div class="callout note"><div class="ct">Takeaway · 结论</div>
+        <p><span class="en">Newtonian mechanics asks "what are all the forces?"; Lagrangian mechanics asks "what are the energies, and in which coordinates?" For robots, whose whole structure is a chain of constraints, the second question is vastly cheaper to answer and leads directly to the equations a controller consumes.</span></p>
+        <p><span class="zh">牛顿力学问「所有力是什么」；拉格朗日力学问「能量是什么、用哪些坐标」。机器人的结构本就是一串约束，因此第二个问题便宜得多，而且直接通向控制器所需的方程。</span></p>
+      </div>
+    </section>
+
+<section id="quiz">
+      <div class="sec-head"><div class="num">SELF-CHECK</div><h2 class="h-en">Self-check quiz</h2><p class="h-cn">自测题</p><div class="rule"></div></div>
+      <p class="biling"><span class="en">Click an option for instant feedback.</span><span class="zh">点击选项即可看到即时反馈。</span></p>
+      <div class="quiz">
+        <div class="q" data-correct="b" data-ok="Correct — rolling without slipping is velocity-level and non-integrable. 正确：无滑动滚动是速度层、不可积约束。" data-no="Not quite: the no-slip condition involves velocities and cannot be integrated to a position equation. 不对：无滑动条件含速度且不可积分为位置方程。">
+          <div class="qh">Q1 · A wheel rolling without slipping is subject to which constraint?</div>
+          <div class="qzh">车轮无滑动滚动属于哪类约束？</div>
+          <div class="opts"><button class="opt" data-opt="a">A · Holonomic scleronomic 完整定常</button><button class="opt" data-opt="b">B · Nonholonomic (Pfaffian) 非完整（普法夫）</button><button class="opt" data-opt="c">C · Unilateral 单边</button></div>
+          <div class="fb"></div>
+        </div>
+        <div class="q" data-correct="c" data-ok="Correct — d = n − m = 2 − 1 = 1. 正确：d = n − m = 2 − 1 = 1。" data-no="Recall d = n − m: three Cartesian coordinates minus one holonomic constraint. 提示：d = n − m。">
+          <div class="qh">Q2 · A point mass on a fixed incline in 3D has 3 Cartesian coordinates and 1 holonomic constraint. How many DOF?</div>
+          <div class="qzh">三维空间中固定斜面上的质点：3 个笛卡尔坐标、1 个完整约束，自由度为？</div>
+          <div class="opts"><button class="opt" data-opt="a">A · 1 (if also constrained to a line)</button><button class="opt" data-opt="b">B · 3</button><button class="opt" data-opt="c">C · 2</button></div>
+          <div class="fb"></div>
+        </div>
+        <div class="q" data-correct="a" data-ok="Correct — with a unit-normal constraint, λ equals the normal force. 正确：约束取单位法向时，λ 即法向力。" data-no="The multiplier is the magnitude of the generalised constraint force; here it equals N = mg cosα. 乘子是广义约束力的大小，此处即 N = mg cosα。">
+          <div class="qh">Q3 · In the first formulation of the incline, what does λ represent?</div>
+          <div class="qzh">斜面问题的第一类方程中，λ 代表什么？</div>
+          <div class="opts"><button class="opt" data-opt="a">A · The normal force N = mg cosα 法向力</button><button class="opt" data-opt="b">B · The acceleration s̈ 加速度</button><button class="opt" data-opt="c">C · The friction coefficient 摩擦系数</button></div>
+          <div class="fb"></div>
+        </div>
+        <div class="q" data-correct="b" data-ok="Correct — m s̈ = mg sinα, no λ appears. 正确：m s̈ = mg sinα，不出现 λ。" data-no="In minimal coordinates the reaction forces are eliminated; λ belongs to the first kind. 最小坐标下反力被消去；λ 属于第一类方程。">
+          <div class="qh">Q4 · Which equation does the second formulation give for q = s on the incline?</div>
+          <div class="qzh">斜面取 q = s 时，第二类方程给出什么？</div>
+          <div class="opts"><button class="opt" data-opt="a">A · m s̈ − mg sinα = λ</button><button class="opt" data-opt="b">B · m s̈ = mg sinα</button><button class="opt" data-opt="c">C · m s̈ = −mg cosα</button></div>
+          <div class="fb"></div>
+        </div>
+        <div class="q" data-correct="c" data-ok="Correct — constant M ⇒ zero Christoffel symbols ⇒ C = 0. 正确：M 为常数 ⇒ Christoffel 符号为零 ⇒ C = 0。" data-no="C comes from derivatives of M(q); here M = [m] is constant. C 来自 M(q) 的偏导；此处 M = [m] 为常数。">
+          <div class="qh">Q5 · Why is C = 0 for the incline in the third formulation?</div>
+          <div class="qzh">斜面在第三类方程中为何 C = 0？</div>
+          <div class="opts"><button class="opt" data-opt="a">A · Because there is only one DOF 因为只有一个自由度</button><button class="opt" data-opt="b">B · Because gravity is conservative 因为重力保守</button><button class="opt" data-opt="c">C · Because M = [m] is constant 因为 M = [m] 为常数</button></div>
+          <div class="fb"></div>
+        </div>
+        <div class="q" data-correct="a" data-ok="Correct — Q = −∂D/∂q̇ = −c_φ φ̇, a pure couple needing no lever arm about the CM. 正确：Q = −∂D/∂q̇ = −c_φ φ̇，是对质心取矩时不需要力臂的纯力偶。" data-no="Rayleigh damping gives a generalised torque proportional to angular velocity, not to angle. 瑞利耗散给出与角速度成正比的广义力矩，而非与角度成正比。">
+          <div class="qh">Q6 · With \(\mathcal D=\tfrac12 c_\varphi\dot\varphi^2\), what is the damping generalised force for \(q=\varphi\)?</div>
+          <div class="qzh">若 \(\mathcal D=\tfrac12 c_\varphi\dot\varphi^2\)，坐标 \(q=\varphi\) 对应的阻尼广义力为何？</div>
+          <div class="opts"><button class="opt" data-opt="a">A · −c_φ φ̇</button><button class="opt" data-opt="b">B · −c_φ φ</button><button class="opt" data-opt="c">C · −c_φ φ̈</button></div>
+          <div class="fb"></div>
+        </div>
+      </div>
+    </section>
+
+<section id="further">
+      <div class="sec-head"><div class="num">APPENDIX</div><h2 class="h-en">Further reading</h2><p class="h-cn">延伸阅读</p><div class="rule"></div></div>
+      <div class="row">
+        <div class="col en"><span class="lang">English</span><ul>
+          <li>Siciliano, Sciavicco, Villani, Oriolo, <em>Robotics: Modelling, Planning and Control</em> — Ch. 7, Lagrange formulation and dynamic model properties.</li>
+          <li>De Luca, <em>Robotics 2: Dynamic model of robots — Lagrangian approach</em> (Sapienza, open lecture slides).</li>
+          <li>Vallery &amp; Schwab, <em>Advanced Dynamics</em> (TU Delft, open textbook) — virtual work, d'Alembert and Lagrange's method.</li>
+          <li>Goldstein, Poole &amp; Safko, <em>Classical Mechanics</em> — Ch. 1, constraints, virtual work, Lagrange multipliers.</li>
+          <li>MIT OCW 2.003SC / 16.07 — lecture notes on Lagrange's equations from d'Alembert's principle.</li>
+        </ul></div>
+        <div class="col zh"><span class="lang">中文</span><ul>
+          <li>Siciliano 等《Robotics: Modelling, Planning and Control》第 7 章：拉格朗日表述与动力学模型性质。</li>
+          <li>De Luca《Robotics 2》拉格朗日法讲义（Sapienza，公开幻灯片）。</li>
+          <li>Vallery &amp; Schwab《Advanced Dynamics》（TU Delft 开放教材）：虚功、达朗贝尔原理与拉格朗日方法。</li>
+          <li>Goldstein《Classical Mechanics》第 1 章：约束、虚功与拉格朗日乘子。</li>
+          <li>MIT OCW 2.003SC / 16.07：由达朗贝尔原理推导拉格朗日方程的讲义。</li>
+        </ul></div>
+      </div>
+    </section>
+    <p class="foot">Lagrangian mechanics for robotics · bilingual tutorial · merged single-page edition</p>
+  </main>
+</div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* ---------- theme + language ---------- */
+  var theme = localStorage.getItem('lm-theme') || 'light';
+  document.documentElement.setAttribute('data-theme', theme);
+  var lang = localStorage.getItem('lm-lang') || 'bi';
+  document.body.setAttribute('data-lang', lang);
+
+  function syncLangButtons() {
+    $$('[data-lang-set]').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-lang-set') === lang);
+    });
+  }
+  syncLangButtons();
+  $$('[data-lang-set]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      lang = b.getAttribute('data-lang-set');
+      document.body.setAttribute('data-lang', lang);
+      localStorage.setItem('lm-lang', lang);
+      syncLangButtons();
+    });
+  });
+
+  var themeBtn = $('#theme-toggle');
+  function syncThemeBtn() {
+    if (themeBtn) themeBtn.textContent = theme === 'dark' ? '☀ Light' : '☾ Dark';
+  }
+  syncThemeBtn();
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('lm-theme', theme);
+      syncThemeBtn();
+      if (window.labRedraw) window.labRedraw();
+    });
+  }
+
+  /* ---------- progress + scrollspy ---------- */
+  var bar = $('#progress');
+  var tocLinks = $$('.toc a[href^="#"]');
+  var targets = tocLinks.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
+  function onScroll() {
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    if (bar) bar.style.width = (h > 0 ? (window.scrollY / h) * 100 : 0) + '%';
+    var y = window.scrollY + 130, current = null;
+    targets.forEach(function (t) { if (t.offsetTop <= y) current = t.id; });
+    tocLinks.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  /* ---------- self-check quiz ---------- */
+  $$('.q').forEach(function (q) {
+    var correct = q.getAttribute('data-correct');
+    var fb = $('.fb', q);
+    $$('.opt', q).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pick = btn.getAttribute('data-opt');
+        $$('.opt', q).forEach(function (b) { b.classList.remove('right', 'wrong'); });
+        btn.classList.add(pick === correct ? 'right' : 'wrong');
+        if (pick === correct) {
+          fb.textContent = q.getAttribute('data-ok') || 'Correct.';
+          fb.className = 'fb ok';
+        } else {
+          fb.textContent = q.getAttribute('data-no') || 'Not quite — try again.';
+          fb.className = 'fb no';
+        }
+      });
+    });
+  });
+
+  /* ---------- inclined-plane lab ---------- */
+  var canvas = $('#incline-canvas');
+  if (canvas) {
+    var ctx = canvas.getContext('2d');
+    var W = 560, H = 300;
+    canvas.width = W; canvas.height = H;
+    var alphaEl = $('#lab-alpha'), massEl = $('#lab-mass'), dampEl = $('#lab-damp');
+    var outA = $('#lab-a'), outN = $('#lab-n'), outM = $('#lab-m'), outG = $('#lab-g'), outT = $('#lab-t'), outS = $('#lab-s'), outAlpha = $('#lab-alpha-v');
+    var g = 9.81, sMax = 4.0;
+    var s = 0, v = 0, t = 0, last = 0;
+
+    function css(v, fallback) {
+      return (getComputedStyle(document.documentElement).getPropertyValue(v) || fallback).trim();
+    }
+    function geom() {
+      var a = (+alphaEl.value) * Math.PI / 180;
+      var L = Math.min(430, 210 / Math.sin(a));
+      return { a: a, x0: 58, y0: 46, L: L, ex: 58 + L * Math.cos(a), ey: 46 + L * Math.sin(a) };
+    }
+    function reset() { s = 0; v = 0; t = 0; last = performance.now(); }
+
+    function draw() {
+      var G = geom();
+      var cInk = css('--ink'), cInk2 = css('--ink-2'), cInk3 = css('--ink-3');
+      var cAcc = css('--accent'), cAcc2 = css('--accent-2'), cSurf = css('--surface-2'), cLine = css('--line');
+      ctx.clearRect(0, 0, W, H);
+      ctx.lineCap = 'round';
+
+      ctx.strokeStyle = cLine; ctx.lineWidth = 1;
+      for (var i = 0; i <= 10; i++) {
+        var yy = 20 + i * 28;
+        ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
+      }
+      ctx.fillStyle = cSurf;
+      ctx.beginPath();
+      ctx.moveTo(G.x0, G.y0); ctx.lineTo(G.ex, G.ey); ctx.lineTo(G.ex, H - 12); ctx.lineTo(G.x0, H - 12); ctx.closePath(); ctx.fill();
+
+      ctx.strokeStyle = cInk; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(G.x0, G.y0); ctx.lineTo(G.ex, G.ey); ctx.stroke();
+      ctx.strokeStyle = cInk3; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(G.x0, G.y0); ctx.lineTo(G.ex + 34, G.y0); ctx.stroke(); ctx.setLineDash([]);
+
+      ctx.strokeStyle = cAcc2; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(G.x0, G.y0, 34, 0, G.a); ctx.stroke();
+      ctx.fillStyle = cAcc2; ctx.font = '13px sans-serif';
+      ctx.fillText('α = ' + alphaEl.value + '°', G.x0 + 40, G.y0 + 20);
+
+      var px = G.x0 + (s / sMax) * G.L * Math.cos(G.a);
+      var py = G.y0 + (s / sMax) * G.L * Math.sin(G.a);
+      var ux = Math.cos(G.a), uy = Math.sin(G.a), nx = Math.sin(G.a), ny = -Math.cos(G.a);
+      var cx = px + nx * 13, cy = py + ny * 13, hw = 18, hh = 13;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(G.a);
+      ctx.fillStyle = cAcc; ctx.strokeStyle = cInk; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-hw, -hh, 2 * hw, 2 * hh, 3) : ctx.rect(-hw, -hh, 2 * hw, 2 * hh);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      function arrow(x1, y1, x2, y2, color, label, lx, ly) {
+        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        var ang = Math.atan2(y2 - y1, x2 - x1);
+        ctx.beginPath(); ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 8 * Math.cos(ang - .35), y2 - 8 * Math.sin(ang - .35));
+        ctx.lineTo(x2 - 8 * Math.cos(ang + .35), y2 - 8 * Math.sin(ang + .35));
+        ctx.closePath(); ctx.fill();
+        ctx.font = '12px sans-serif'; ctx.fillText(label, lx, ly);
+      }
+      arrow(cx, cy, cx, cy + 58, cInk2, 'm g', cx + 8, cy + 50);
+      arrow(cx, cy, cx + nx * 42, cy + ny * 42, cAcc2, 'N', cx + nx * 42 + 6, cy + ny * 42);
+      arrow(cx, cy, cx + ux * 48, cy + uy * 48, cAcc, 's', cx + ux * 48 + 4, cy + uy * 48);
+
+      ctx.fillStyle = cInk2; ctx.font = '12px sans-serif';
+      ctx.fillText('s = ' + s.toFixed(2) + ' m', 20, H - 20);
+      ctx.fillText('t = ' + t.toFixed(2) + ' s', 140, H - 20);
+
+      var aDeg = (+alphaEl.value) * Math.PI / 180, m = +massEl.value, c = +dampEl.value;
+      if (outAlpha) outAlpha.textContent = alphaEl.value + '°';
+      if (outA) outA.textContent = (g * Math.sin(aDeg)).toFixed(2) + ' m/s²';
+      if (outN) outN.textContent = (m * g * Math.cos(aDeg)).toFixed(2) + ' N';
+      if (outM) outM.textContent = '[' + m.toFixed(2) + ']';
+      if (outG) outG.textContent = '−' + (m * g * Math.sin(aDeg)).toFixed(2);
+      if (outT) outT.textContent = t.toFixed(2) + ' s';
+      if (outS) outS.textContent = s.toFixed(2) + ' m';
+    }
+
+    function tick(now) {
+      var dt = Math.min((now - last) / 1000, .05);
+      last = now;
+      var aDeg = (+alphaEl.value) * Math.PI / 180, m = +massEl.value, c = +dampEl.value;
+      var acc = g * Math.sin(aDeg) - (c / m) * v;
+      v += acc * dt; s += v * dt; t += dt;
+      if (s >= sMax) { reset(); }
+      draw();
+      requestAnimationFrame(tick);
+    }
+    [alphaEl, massEl, dampEl].forEach(function (el) { el.addEventListener('input', function () { draw(); }); });
+    var resetBtn = $('#lab-reset');
+    if (resetBtn) resetBtn.addEventListener('click', reset);
+    window.labRedraw = draw;
+    reset();
+    requestAnimationFrame(tick);
+  }
+})();
+
+</script>
+<script>
+(function(){
+  function send(){ try { parent.postMessage({lagrangianHeight: document.documentElement.scrollHeight}, '*'); } catch(e){} }
+  window.addEventListener('load', send);
+  if (window.ResizeObserver) {
+    new ResizeObserver(send).observe(document.documentElement);
+  } else {
+    setInterval(send, 800);
+  }
+  // re-measure after MathJax finishes typesetting
+  window.addEventListener('load', function(){
+    if (window.MathJax && MathJax.startup && MathJax.startup.promise) {
+      MathJax.startup.promise.then(send).catch(send);
+    }
+  });
+})();
+</script>
+</body>
+</html>
