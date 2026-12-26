@@ -16,7 +16,7 @@ summary: 从约束、广义坐标到达朗贝尔原理与三类拉格朗日方�
 
 如果嵌入区域显得太窄，或想获得最佳阅读体验，建议：[在新标签页打开完整教程 →](/tutorial/lagrangian/){:target="_blank"}
 
-<div style="position:relative; left:50%; transform:translateX(-50%); width:100vw; max-width:100vw;">
+<div style="position:relative; left:50%; transform:translateX(-50%); width:calc(100vw - 12px); max-width:100%;">
 <iframe id="lagrangian-frame" src="/tutorial/lagrangian/" style="width:100%; height:24000px; border:0; display:block; background:#f7f8fb;" loading="lazy" title="Lagrangian mechanics for robotics — bilingual tutorial"></iframe>
 </div>
 
